@@ -1,10 +1,10 @@
 {
-  "versionCode": 14,
-  "versionName": "1.9.14",
+  "versionCode": 15,
+  "versionName": "1.9.15",
   "release": "2026-12-13",
   "apk": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
-  "notes": "新增云端模式：可指向远程 llama-server，手机不跑模型；设置页填地址/密钥即可切",
+  "notes": "1.9.15 语音前最后一步：请求带 cache_prompt，上下文不再重复预填，第二句起 2-5 秒；新增 PC 局域网推理服务",
   "apiBase": "http://192.168.0.198:8099"
 }
