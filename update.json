@@ -1,10 +1,10 @@
 {
-  "versionCode": 9,
-  "versionName": "1.9.9",
+  "versionCode": 10,
+  "versionName": "1.9.10",
   "release": "2026-12-13",
   "apk": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
-  "notes": "首句卡顿修复：去掉抢槽的预热请求、大核×2 线程、6G 机上下文压到1536、首句分段进度提示并给 150 秒上限",
+  "notes": "更新源修复：页面检查更新改走仓库清单（原来的旧CDN清单冻结在1.7.0），并接上原生更新器一键下单",
   "apiBase": "http://192.168.0.198:8099"
 }
