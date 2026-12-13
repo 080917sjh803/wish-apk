@@ -6,5 +6,7 @@
   "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "notes": "1.9.16 联网即用：默认云端指向家里这台 PC（192.168.0.198:8000），启动自动探活，连上就用云端算，连不上自动回落手机本地模型；回到前台自动重试切换",
-  "apiBase": "http://192.168.0.198:8099"
+  "apiBase": "http://192.168.0.198:8099",
+  "cloudUrl": "http://192.168.0.198:8000",
+  "cloudKey": "wish-lan-2026"
 }
