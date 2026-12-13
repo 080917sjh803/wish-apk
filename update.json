@@ -1,11 +1,11 @@
 {
-  "versionCode": 21,
-  "versionName": "1.9.21",
+  "versionCode": 22,
+  "versionName": "1.9.22",
   "release": "2026-12-13",
   "apk": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
-  "notes": "1.9.21 键盘不再挡输入框：窗口改为 adjustResize，输入框自动贴在键盘上方，聊天区同步压缩并滚到最新一句",
+  "notes": "1.9.22 底座逻辑+风格皮分离：固定逻辑模板打底、LoRA 权重锁 0.3-0.6 只学语气、事实记忆库(本机+后端)、出话后校验撞记忆自动重说",
   "apiBase": "http://192.168.0.198:8099",
   "cloudUrl": "http://192.168.0.198:8000",
   "cloudKey": "wish-lan-2026"
