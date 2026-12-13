@@ -1,11 +1,11 @@
 {
-  "versionCode": 17,
-  "versionName": "1.9.17",
+  "versionCode": 18,
+  "versionName": "1.9.18",
   "release": "2026-12-13",
   "apk": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
-  "notes": "1.9.17 云端地址自动跟随：PC 启动时把当前 IP 上报到仓库清单，App 探不通就自动换新地址再连；清单里的云端地址不会再被版本更新覆盖",
+  "notes": "1.9.18 主页改版：刚装就自动连服务器，连不上再问要不要下本地；解锁过的会话直接进不用再输码；主页新增下载中心（五档模型 + 宁灰人物数据分项下载）",
   "apiBase": "http://192.168.0.198:8099",
   "cloudUrl": "http://192.168.0.198:8000",
   "cloudKey": "wish-lan-2026"
