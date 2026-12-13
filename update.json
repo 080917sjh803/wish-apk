@@ -1,11 +1,11 @@
 {
-  "versionCode": 20,
-  "versionName": "1.9.20",
+  "versionCode": 21,
+  "versionName": "1.9.21",
   "release": "2026-12-13",
   "apk": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
-  "notes": "1.9.20 换新形象：App 图标和主页封面统一成新的黑色渐变字标",
+  "notes": "1.9.21 键盘不再挡输入框：窗口改为 adjustResize，输入框自动贴在键盘上方，聊天区同步压缩并滚到最新一句",
   "apiBase": "http://192.168.0.198:8099",
   "cloudUrl": "http://192.168.0.198:8000",
   "cloudKey": "wish-lan-2026"
