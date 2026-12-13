@@ -1,10 +1,10 @@
 {
-  "versionCode": 12,
-  "versionName": "1.9.12",
+  "versionCode": 13,
+  "versionName": "1.9.13",
   "release": "2026-12-13",
   "apk": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
-  "notes": "修复升级后界面不刷新：每次启动按版本号覆盖 files 里的旧 webui；覆盖安装完由系统广播自动拉起 App；设置页新增大退重开",
+  "notes": "安装包自带基座模型：装完不联网直接能跑；宁/灰人物数据仍在激活码验证后才下载",
   "apiBase": "http://192.168.0.198:8099"
 }
