@@ -1,11 +1,11 @@
 {
-  "versionCode": 16,
-  "versionName": "1.9.16",
+  "versionCode": 17,
+  "versionName": "1.9.17",
   "release": "2026-12-13",
   "apk": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
-  "notes": "1.9.16 联网即用：默认云端指向家里这台 PC（192.168.0.198:8000），启动自动探活，连上就用云端算，连不上自动回落手机本地模型；回到前台自动重试切换",
+  "notes": "1.9.17 云端地址自动跟随：PC 启动时把当前 IP 上报到仓库清单，App 探不通就自动换新地址再连；清单里的云端地址不会再被版本更新覆盖",
   "apiBase": "http://192.168.0.198:8099",
   "cloudUrl": "http://192.168.0.198:8000",
   "cloudKey": "wish-lan-2026"
