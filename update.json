@@ -1,11 +1,11 @@
 {
-  "versionCode": 19,
-  "versionName": "1.9.19",
+  "versionCode": 20,
+  "versionName": "1.9.20",
   "release": "2026-12-13",
   "apk": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
-  "notes": "1.9.19 打开先停在主页（不再自动跳上次会话）；主页两张已解锁卡片点一下就进；下载中心支持五档模型与宁/灰人物数据分项下载；连不上服务器时询问是否下载本地",
+  "notes": "1.9.20 换新形象：App 图标和主页封面统一成新的黑色渐变字标",
   "apiBase": "http://192.168.0.198:8099",
   "cloudUrl": "http://192.168.0.198:8000",
   "cloudKey": "wish-lan-2026"
