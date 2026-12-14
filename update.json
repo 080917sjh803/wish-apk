@@ -1,11 +1,11 @@
 {
-  "versionCode": 23,
-  "versionName": "1.9.23",
-  "release": "2026-12-13",
+  "versionCode": 24,
+  "versionName": "1.9.24",
+  "release": "2026-12-14",
   "apk": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
-  "notes": "1.9.23 逻辑/风格分离收尾：年龄-在读-喜好抽取修正；云端记忆库同后端互通；LoRA 权重硬限 0.3-0.6；撞记忆重说一次",
+  "notes": "1.9.24 新装默认 1G 最小版（不再按内存自动选大档）；设置页支持上下滑动，底部按钮不被遮；4G 取消推荐标记",
   "apiBase": "http://192.168.0.198:8099",
   "cloudUrl": "http://192.168.0.198:8000",
   "cloudKey": "wish-lan-2026"
