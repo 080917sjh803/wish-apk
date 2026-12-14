@@ -1,11 +1,11 @@
 {
-  "versionCode": 38,
-  "versionName": "1.9.38",
+  "versionCode": 39,
+  "versionName": "1.9.39",
   "release": "2026-12-14",
   "apk": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
-  "notes": "补上她的学校外号「豆豆」（跟灰叔叔家的狗撞名，可用作调侃梗），人设与画像同步",
+  "notes": "豆豆只是同学喊的外号，灰不这么叫（叫起来不适合他），她听见会应；平时仍叫宁/阿宁/小鹌鹑",
   "apiBase": "http://192.168.0.198:8099",
   "cloudUrl": "http://192.168.0.198:8000",
   "cloudKey": "wish-lan-2026"
