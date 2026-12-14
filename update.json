@@ -1,11 +1,11 @@
 {
-  "versionCode": 31,
-  "versionName": "1.9.31",
+  "versionCode": 32,
+  "versionName": "1.9.32",
   "release": "2026-12-14",
   "apk": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
-  "notes": "逻辑侧调参：温度 0.85→0.65、max_tokens 64→96、LoRA 0.35→0.25、人设放开到最多 3 行 60 字；新增复读原话检测自动重说",
+  "notes": "设置页：联网时档位列表最前面加「在线（电脑算）」，点它立刻切回服务器；离线默认仍是 1G；在线时电脑端自动挑它能带动的最高档（8g→6g→5g→4g→2g 取第一个存在的）",
   "apiBase": "http://192.168.0.198:8099",
   "cloudUrl": "http://192.168.0.198:8000",
   "cloudKey": "wish-lan-2026"
