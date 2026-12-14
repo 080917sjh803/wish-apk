@@ -1,11 +1,11 @@
 {
-  "versionCode": 27,
-  "versionName": "1.9.27",
+  "versionCode": 28,
+  "versionName": "1.9.28",
   "release": "2026-12-14",
   "apk": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
-  "notes": "人物数据（宁/灰风格 LoRA）已按",
+  "notes": "激活码改成只存 SHA-256 校验值，包里看不到明文；云端记忆库接口加令牌校验，未带密钥的请求一律 401",
   "apiBase": "http://192.168.0.198:8099",
   "cloudUrl": "http://192.168.0.198:8000",
   "cloudKey": "wish-lan-2026"
