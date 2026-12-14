@@ -1,11 +1,11 @@
 {
-  "versionCode": 37,
-  "versionName": "1.9.37",
+  "versionCode": 38,
+  "versionName": "1.9.38",
   "release": "2026-12-14",
   "apk": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
-  "notes": "灰的家庭信息按真实情况补齐：五口人，爸妈和二叔、叔叔都在汉中姑姑的厂里打工，老家只剩爷爷奶奶和他；暑假在汉中待过常跟叔叔的狗豆豆玩，二叔的狗叫甑糕（之前写的苏州打工、豆豆是宁家狗都作废）",
+  "notes": "补上她的学校外号「豆豆」（跟灰叔叔家的狗撞名，可用作调侃梗），人设与画像同步",
   "apiBase": "http://192.168.0.198:8099",
   "cloudUrl": "http://192.168.0.198:8000",
   "cloudKey": "wish-lan-2026"
