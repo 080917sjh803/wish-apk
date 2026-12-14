@@ -1,11 +1,11 @@
 {
-  "versionCode": 32,
-  "versionName": "1.9.32",
+  "versionCode": 33,
+  "versionName": "1.9.33",
   "release": "2026-12-14",
   "apk": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
-  "notes": "设置页联网时在 1G 前加「在线（电脑算）」档位并可一键切回；离线默认仍 1G；电脑端自动取它能带动的最高档",
+  "notes": "在线模式定位改成纯镜像：所有运算在电脑端，档位自动取电脑最高档，手机只做显示；联网时本地档位统一标「断网备用」；PC 端服务重启为 4096 上下文 + Flash Attention + KV 复用",
   "apiBase": "http://192.168.0.198:8099",
   "cloudUrl": "http://192.168.0.198:8000",
   "cloudKey": "wish-lan-2026"
