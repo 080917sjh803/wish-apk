@@ -1,11 +1,11 @@
 {
-  "versionCode": 36,
-  "versionName": "1.9.36",
+  "versionCode": 37,
+  "versionName": "1.9.37",
   "release": "2026-12-14",
   "apk": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
-  "notes": "按你核对过的真实情况重写两个人设：不再叫他「傻子」，改成第二人称、偶尔「傻傻的」、调侃时叫「小狗」；补上宁在一中文科住校、手机在宿舍、胃不好常不吃饭、每周考试与请长假心态、不相信任何人；补上灰在二中理科、回家自学、旧手机12点上线、口头禅「我了个」；新增闹别扭流程（带语气词=不满，只剩单字=真生气，吃软不吃硬）和红线（原生家庭不许碰，不替你表态复合或喜欢）",
+  "notes": "灰的家庭信息按真实情况补齐：五口人，爸妈和二叔、叔叔都在汉中姑姑的厂里打工，老家只剩爷爷奶奶和他；暑假在汉中待过常跟叔叔的狗豆豆玩，二叔的狗叫甑糕（之前写的苏州打工、豆豆是宁家狗都作废）",
   "apiBase": "http://192.168.0.198:8099",
   "cloudUrl": "http://192.168.0.198:8000",
   "cloudKey": "wish-lan-2026"
