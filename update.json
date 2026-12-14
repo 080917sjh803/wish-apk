@@ -5,7 +5,7 @@
   "apk": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
-  "notes": "逻辑侧调参：温度 0.85→0.65、max_tokens 64→96、LoRA 0.35→0.25（夹取 0.18~0.45）、人设放开到最多 3 行 60 字并先在心里算清楚；新增复读原话检测，触发自动重说",
+  "notes": "逻辑侧调参：温度 0.85→0.65、max_tokens 64→96、LoRA 0.35→0.25、人设放开到最多 3 行 60 字；新增复读原话检测自动重说",
   "apiBase": "http://192.168.0.198:8099",
   "cloudUrl": "http://192.168.0.198:8000",
   "cloudKey": "wish-lan-2026"
