@@ -1,11 +1,11 @@
 {
-  "versionCode": 29,
-  "versionName": "1.9.29",
+  "versionCode": 30,
+  "versionName": "1.9.30",
   "release": "2026-12-14",
   "apk": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
-  "notes": "安装包兼容性加固：.so 按 4K 页对齐、v1+v2+v3 三套签名全开，减少微信/第三方安装器报解析包错误",
+  "notes": "引擎再优化：ARM 编译加 fp16 指令集、开 Flash Attention 让 KV 的 q8 量化真正生效、加 --cache-reuse 256 复用历史前缀",
   "apiBase": "http://192.168.0.198:8099",
   "cloudUrl": "http://192.168.0.198:8000",
   "cloudKey": "wish-lan-2026"
