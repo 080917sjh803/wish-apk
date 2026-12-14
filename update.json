@@ -1,11 +1,11 @@
 {
-  "versionCode": 24,
-  "versionName": "1.9.24",
+  "versionCode": 25,
+  "versionName": "1.9.25",
   "release": "2026-12-14",
   "apk": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
-  "notes": "1.9.24 新装默认 1G 最小版（不再按内存自动选大档）；设置页支持上下滑动，底部按钮不被遮；4G 取消推荐标记",
+  "notes": "安全排查补丁：关闭备份防导出聊天记录/记忆，Android13+补前台服务通知授权",
   "apiBase": "http://192.168.0.198:8099",
   "cloudUrl": "http://192.168.0.198:8000",
   "cloudKey": "wish-lan-2026"
