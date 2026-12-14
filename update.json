@@ -1,11 +1,11 @@
 {
-  "versionCode": 34,
-  "versionName": "1.9.34",
+  "versionCode": 35,
+  "versionName": "1.9.35",
   "release": "2026-12-14",
   "apk": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
-  "notes": "允许复读：真人聊天会接你原话，所以只有连续三句都在复读同一句时才拦下并自动重说；短句、语气词接力、答题一律放行",
+  "notes": "回复开头不再带「我：」「你：」这类前缀：模型照抄上下文格式时当场剥掉，提示词也加了这条；顺带保留 1.9.34 的允许复读规则",
   "apiBase": "http://192.168.0.198:8099",
   "cloudUrl": "http://192.168.0.198:8000",
   "cloudKey": "wish-lan-2026"
