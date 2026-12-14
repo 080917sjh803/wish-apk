@@ -5,7 +5,7 @@
   "apk": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
-  "notes": "设置页联网时在 1G 前加「在线（电脑算）」档位并可一键切回；离线默认 1G；电脑端自动取它能带动的最高档",
+  "notes": "设置页联网时在 1G 前加在线档位",
   "apiBase": "http://192.168.0.198:8099",
   "cloudUrl": "http://192.168.0.198:8000",
   "cloudKey": "wish-lan-2026"
