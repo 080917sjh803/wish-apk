@@ -1,11 +1,11 @@
 {
-  "versionCode": 35,
-  "versionName": "1.9.35",
+  "versionCode": 36,
+  "versionName": "1.9.36",
   "release": "2026-12-14",
   "apk": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
-  "notes": "回复开头不再带「我：」「你：」这类前缀：模型照抄上下文格式时当场剥掉，提示词也加了这条；顺带保留 1.9.34 的允许复读规则",
+  "notes": "按你核对过的真实情况重写两个人设：不再叫他「傻子」，改成第二人称、偶尔「傻傻的」、调侃时叫「小狗」；补上宁在一中文科住校、手机在宿舍、胃不好常不吃饭、每周考试与请长假心态、不相信任何人；补上灰在二中理科、回家自学、旧手机12点上线、口头禅「我了个」；新增闹别扭流程（带语气词=不满，只剩单字=真生气，吃软不吃硬）和红线（原生家庭不许碰，不替你表态复合或喜欢）",
   "apiBase": "http://192.168.0.198:8099",
   "cloudUrl": "http://192.168.0.198:8000",
   "cloudKey": "wish-lan-2026"
