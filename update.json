@@ -1,11 +1,11 @@
 {
-  "versionCode": 44,
-  "versionName": "1.9.44",
+  "versionCode": 45,
+  "versionName": "1.9.45",
   "release": "2026-12-16",
   "apk": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
-  "notes": "场景改版：视频 16:9 居中靠上，下接音乐/联系宁/联系灰、5 条聊天框、输入框；两人一起回，气泡浮在视频上最多 6 条、20 秒淡出",
+  "notes": "家园：视频接近满屏保持16:9；随机决定谁先开口，两人轮流接话，1.5秒一条、最多6条；聊天框加高只留5条；去掉联系宁",
   "apiBase": "http://192.168.0.196:8099",
   "cloudUrl": "http://192.168.0.196:8000",
   "cloudKey": "wish-lan-2026"
