@@ -1,11 +1,11 @@
 {
-  "versionCode": 49,
-  "versionName": "1.9.49",
+  "versionCode": 50,
+  "versionName": "1.9.50",
   "release": "2026-12-16",
   "apk": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
-  "notes": "修掉设置页误报App内核1.9.39；去掉过期Gitee更新源；下载超时放宽到40秒",
+  "notes": "修复启动失败：半截模型自动重下、旧llama进程自动清理；下载完整性校验",
   "apiBase": "http://192.168.0.196:8099",
   "cloudUrl": "http://192.168.0.196:8000",
   "cloudKey": "wish-lan-2026"
