@@ -1,11 +1,11 @@
 {
-  "versionCode": 42,
-  "versionName": "1.9.42",
+  "versionCode": 43,
+  "versionName": "1.9.43",
   "release": "2026-12-16",
   "apk": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
-  "notes": "手机端加登录验证：首次进入注册账号，账号密码同步到电脑后台；离线先存本机、联网自动补传；注册/登录上报设备机型，后台看板可查",
+  "notes": "激活码入口撤掉，主页只留宁、灰和「场景」；场景用像素夜景视频循环做背景，宁和灰两个会话并行在线",
   "apiBase": "http://192.168.0.196:8099",
   "cloudUrl": "http://192.168.0.196:8000",
   "cloudKey": "wish-lan-2026"
