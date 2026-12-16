@@ -1,15 +1,15 @@
 {
-  "versionCode": 52,
-  "versionName": "1.9.52",
+  "versionCode": 53,
+  "versionName": "1.9.56",
   "release": "2026-12-16",
   "apk": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
-  "notes": "界面热更新免重装；登录状态记住不弹窗；设置里可看账号/退出",
+  "notes": "删掉原生黑框，启动只显示封面，所有进度改为网页紫色浮层",
   "apiBase": "https://iowa-upgrade-viii-initiative.trycloudflare.com",
   "cloudUrl": "https://menu-actress-vintage-bold.trycloudflare.com",
   "cloudKey": "wish-lan-2026",
   "webui": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/webui.zip",
   "webuiAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/webui.zip",
-  "webuiVersion": "1.9.55"
+  "webuiVersion": "1.9.56"
 }
