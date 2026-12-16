@@ -1,11 +1,11 @@
 {
   "versionCode": 55,
-  "versionName": "1.9.61",
+  "versionName": "1.9.62",
   "release": "2026-12-16",
   "apk": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
-  "notes": "首屏窗口化渲染聊天记录，历史在空闲帧补齐；轮询统一调度",
+  "notes": "启动链路优化：封面解码移出主线程、版本信息与清单统一",
   "apiBase": "https://iowa-upgrade-viii-initiative.trycloudflare.com",
   "cloudUrl": "https://menu-actress-vintage-bold.trycloudflare.com",
   "cloudKey": "wish-lan-2026",
