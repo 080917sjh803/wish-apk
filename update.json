@@ -1,11 +1,11 @@
 {
-  "versionCode": 47,
-  "versionName": "1.9.47",
+  "versionCode": 48,
+  "versionName": "1.9.48",
   "release": "2026-12-16",
   "apk": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
-  "notes": "首页场景入口去掉介绍文字；宁、灰都解锁才显示场景键",
+  "notes": "首页场景入口只留「场景」两字居中，左右与两张人物卡对齐",
   "apiBase": "http://192.168.0.196:8099",
   "cloudUrl": "http://192.168.0.196:8000",
   "cloudKey": "wish-lan-2026"
