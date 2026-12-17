@@ -7,7 +7,7 @@
     "apkAlt2":  "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
     "notes":  "设置页更新检查改按 versionCode 比对，不再拿网页版本号（1.9.76）和 APK 版本号（1.9.71）硬比、反复提示装同一个包；端口被占时自动换备用口，云端还活着就直接退到云端模式",
     "apiBase":  "https://zlowl-223-104-208-110.run.pinggy-free.link",
-    "cloudUrl":  "https://kznci-223-104-208-110.run.pinggy-free.link",
+    "cloudUrl":  "https://wgvsw-223-104-208-110.run.pinggy-free.link",
     "cloudKey":  "wish-lan-2026",
     "webui":  "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/webui.zip",
     "webuiAlt":  "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/webui.zip",
