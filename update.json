@@ -5,7 +5,7 @@
   "apk": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/download/v1.9.79/wish.apk",
   "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/download/v1.9.79/wish.apk",
   "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/download/v1.9.79/wish.apk",
-  "notes": "顶栏加了「本机/云端」药丸，点一下就切换，不用再翻设置；一条消息发不出去会自动重试 3 次，失败气泡里还有「重试」和「切到本机/云端」两个按钮；失败的文字会存下来，下次打开自动填回输入框；注册页顶部两个 tab 都能点（之前只有下面小字能点）；登录页底部不再显示 127.0.0.1:8099，并会先和服务器握手，通了才显示「云端在线」",
+  "notes": "启动直接认永久清单（ghproxy 上的 update.json）查域名，一次没连上就自动重刷，连上为止；服务器回执里带 stopPoll，收到就停止刷清单；连着的时候每 60 秒问一次服务器，换域名时服务器会把新域名带回、先切再断，不会被踢下线；主页右下角新增设置键，只留下载中心和检查更新，连不上服务器也能更新；网关保活改成「先起新隧道、旧隧道再活 8 分钟」的交接换址",
   "cloudKey": "wish-lan-2026",
   "webui": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/download/v1.9.79/webui.zip",
   "webuiAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/download/v1.9.79/webui.zip",
