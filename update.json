@@ -1,12 +1,12 @@
 {
-  "version": "1.9.21.0",
-  "versionCode": 1092100,
-  "versionName": "1.9.21.0",
+  "version": "1.9.21.1",
+  "versionCode": 1092101,
+  "versionName": "1.9.21.1",
   "release": "2026-12-17",
   "apk": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
-  "notes": "设备绑定自动登录 + 后台传唤（独立对话窗/锁屏通知）+ 模型预热 + 更新误报修复",
+  "notes": "首页设置键换成聊天页同款齿轮图标，点击转圈动效一致",
   "apiBase": "https://jhopx-223-104-208-110.run.pinggy-free.link",
   "apiPrev": "https://gcrzu-223-104-208-110.run.pinggy-free.link",
   "cloudUrl": "https://pliay-223-104-208-110.run.pinggy-free.link",
@@ -15,6 +15,6 @@
   "domainChanged": "2026-12-17T21:34:37",
   "webui": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/webui.zip",
   "webuiAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/webui.zip",
-  "webuiVersion": "1.9.21.0",
-  "man": 1797514724889
+  "webuiVersion": "1.9.21.1",
+  "man": 1797515178642
 }
