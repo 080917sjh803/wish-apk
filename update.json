@@ -3,15 +3,15 @@
   "versionCode": 1092001,
   "versionName": "1.9.20.1",
   "release": "2026-12-17",
-  "apk": "https://github.com/080917sjh803/wish-apk/releases/download/v1.9.20.1/wish.apk",
-  "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
-  "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
+  "apk": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/download/v1.9.20.1/wish.apk",
+  "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/download/v1.9.20.1/wish.apk",
+  "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/download/v1.9.20.1/wish.apk",
   "notes": "启动直接认永久清单（ghproxy 上的 update.json）查域名，一次没连上就自动重刷，连上为止；服务器回执里带 stopPoll，收到就停止刷清单；连着的时候每 60 秒问一次服务器，换域名时服务器会把新域名带回、先切再断，不会被踢下线；主页右下角新增设置键，只留下载中心和检查更新，连不上服务器也能更新；网关保活改成「先起新隧道、旧隧道再活 8 分钟」的交接换址",
   "apiBase": "https://hdweh-223-104-208-110.run.pinggy-free.link",
   "cloudUrl": "https://eclak-223-104-208-110.run.pinggy-free.link",
   "cloudKey": "wish-lan-2026",
   "domainChanged": "2026-12-17T18:40:49",
-  "webui": "https://github.com/080917sjh803/wish-apk/releases/download/v1.9.20.1/webui.zip",
-  "webuiAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/webui.zip",
-  "webuiVersion": "1.9.20.1"
+  "webui": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/download/v1.9.20.1/webui.zip",
+  "webuiAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/download/v1.9.20.1/webui.zip",
+  "webuiVersion": "1.9.20.2"
 }
