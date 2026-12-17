@@ -8,11 +8,14 @@ iPhone 上没有本地 GGUF 推理，这个壳只做三件事：
 
 ## 编译
 
-CI（`.github/workflows/ios.yml`，macOS runner）：
+CI（`.github/workflows/ios.yml`）：
 
-- `xcodegen generate` 生成 `WishApp.xcodeproj`
-- `xcodebuild -sdk iphoneos CODE_SIGNING_ALLOWED=NO` 出未签名 `WishApp.app`
-- 打包成 `WishApp-unsigned.ipa` 作为 artifact
+- runner 用 `macos-15-intel`（`macos-14` 已于 2026-11-02 退役；`macos-15` 是 arm64 机型，公共仓库排队常因容量不足失败）
+- `brew install xcodegen` + `xcodegen generate` 生成 `WishApp.xcodeproj`
+- `xcodebuild -sdk iphoneos CODE_SIGNING_ALLOWED=NO` 出未签名 `WishApp.app`（arm64，iOS 15+）
+- 打包成 `WishApp-unsigned.ipa` 作为 artifact，同时上传到 Release
+
+成品：https://github.com/080917sjh803/wish-apk/releases/tag/ios-1.0.0 （资产 `WishApp-unsigned.ipa`，约 4.6MB）
 
 ## 安装（免费 Apple ID，7 天重签）
 
