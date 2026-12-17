@@ -1,15 +1,15 @@
 {
-  "versionCode": 61,
-  "versionName": "1.9.70",
-  "release": "2026-12-17",
-  "apk": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
-  "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
-  "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
-  "notes": "WebView 改用非浏览器 UA，免费隧道不再弹提醒页、跨域预检直接放行；首页显示云端在线/仅本地在线；后台可单独关闭宁/灰。",
-  "apiBase": "https://pbkog-223-104-208-110.run.pinggy-free.link",
-  "cloudUrl": "https://vtuhe-223-104-208-110.run.pinggy-free.link",
-  "cloudKey": "wish-lan-2026",
-  "webui": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/webui.zip",
-  "webuiAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/webui.zip",
-  "webuiVersion": "1.9.75"
+    "versionCode":  61,
+    "versionName":  "1.9.70",
+    "release":  "2026-12-17",
+    "apk":  "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
+    "apkAlt":  "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
+    "apkAlt2":  "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
+    "notes":  "WebView 改用非浏览器 UA，免费隧道不再弹提醒页、跨域预检直接放行；首页显示云端在线/仅本地在线；后台可单独关闭宁/灰。",
+    "apiBase":  "https://usfia-223-104-208-110.run.pinggy-free.link",
+    "cloudUrl":  "https://vtuhe-223-104-208-110.run.pinggy-free.link",
+    "cloudKey":  "wish-lan-2026",
+    "webui":  "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/webui.zip",
+    "webuiAlt":  "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/webui.zip",
+    "webuiVersion":  "1.9.75"
 }
