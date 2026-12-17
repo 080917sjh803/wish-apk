@@ -1,12 +1,12 @@
 {
-  "version": "1.9.21.2",
-  "versionCode": 1092102,
-  "versionName": "1.9.21.2",
+  "version": "1.9.22.0",
+  "versionCode": 1092200,
+  "versionName": "1.9.22.0",
   "release": "2026-12-17",
   "apk": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
   "apkAlt2": "https://github.com/080917sjh803/wish-apk/releases/latest/download/wish.apk",
-  "notes": "修复设置页内核版本号写死为1.9.71：改为读取安装包真实版本，更新误报一并消失",
+  "notes": "单模型常驻改造：同一时间只跑一个人格，切换时旧模型先让位，热切换约10-13秒（20秒内必就绪）；探活/轮询不再拉起或打断模型，修掉并发把上下文挤爆导致的500",
   "apiBase": "https://jhopx-223-104-208-110.run.pinggy-free.link",
   "apiPrev": "https://gcrzu-223-104-208-110.run.pinggy-free.link",
   "cloudUrl": "https://pliay-223-104-208-110.run.pinggy-free.link",
@@ -15,6 +15,6 @@
   "domainChanged": "2026-12-17T21:34:37",
   "webui": "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/webui.zip",
   "webuiAlt": "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/webui.zip",
-  "webuiVersion": "1.9.21.2",
-  "man": 1797515502212
+  "webuiVersion": "1.9.22.0",
+  "man": 1797517201994
 }
