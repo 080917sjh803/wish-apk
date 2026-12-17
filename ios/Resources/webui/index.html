@@ -1,0 +1,2853 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script>
+/* 免费公网隧道会插提醒页，带这两个头直通；隧道换址时页面自己去清单取新地址并重试一次 */
+(function(){
+  try{
+    var F = window.fetch ? window.fetch.bind(window) : null;
+    if(!F) return;
+    var MAN = ['https://gh-proxy.com/https://raw.githubusercontent.com/080917sjh803/wish-apk/main/update.json',
+               'https://ghproxy.net/https://raw.githubusercontent.com/080917sjh803/wish-apk/main/update.json',
+               'https://raw.githubusercontent.com/080917sjh803/wish-apk/main/update.json'];
+    var man = { at: 0, url: '', key: '' };
+    function tunnelHost(s){
+      return /\.(loca\.lt|ngrok-free\.app|ngrok-free\.dev|pinggy-free\.link|pinggy\.net|trycloudflare\.com)/i.test(s);
+    }
+    function withHead(o){
+      o = o || {};
+      var h = o.headers;
+      if(h && typeof h.set === 'function'){
+        h.set('bypass-tunnel-reminder','true'); h.set('ngrok-skip-browser-warning','true'); h.set('X-Pinggy-No-Screen','true');
+      }else if(Array.isArray(h)){
+        h.push(['bypass-tunnel-reminder','true']); h.push(['ngrok-skip-browser-warning','true']); h.push(['X-Pinggy-No-Screen','true']);
+      }else{
+        h = h || {};
+        h['bypass-tunnel-reminder'] = 'true';
+        h['ngrok-skip-browser-warning'] = 'true';
+        h['X-Pinggy-No-Screen'] = 'true';
+        o.headers = h;
+      }
+      return o;
+    }
+    function pullMan(force){
+      var now = Date.now();
+      if(!force && man.url && now - man.at < 60000) return Promise.resolve(man);
+      var i = 0;
+      function step(){
+        if(i >= MAN.length){ man.at = now; return man; }
+        var src = MAN[i++];
+        return F(src + (src.indexOf('?') < 0 ? '?t=' : '&t=') + Date.now(), {cache:'no-store'}).then(function(r){
+          if(!r.ok) return step();
+          return r.text().then(function(t){
+            var j = {}; try{ j = JSON.parse(t) || {}; }catch(e){}
+            if(j.cloudUrl){ man.url = String(j.cloudUrl).replace(/\/+$/,''); man.key = j.cloudKey || ''; }
+            man.at = now;
+            return man;
+          });
+        }).catch(step);
+      }
+      return step();
+    }
+    function retryWithNewHost(s, o){
+      var cur = s.replace(/^https?:\/\//i,'').split('/')[0].toLowerCase();
+      return pullMan(true).then(function(m){
+        if(!m.url) return null;
+        var nxt = m.url.replace(/^https?:\/\//i,'').split('/')[0].toLowerCase();
+        if(nxt === cur) return null;
+        return F(s.replace(/^https?:\/\/[^\/]+/i, m.url.replace(/\/+$/,'')), withHead(o));
+      });
+    }
+    window.__wishPullMan = pullMan;
+    window.fetch = function(u, o){
+      var s = '';
+      try{ s = String((u && u.url) || u || ''); }catch(e){}
+      var opt = /^https?:/i.test(s) ? withHead(o) : o;
+      var p = F(u, opt);
+      if(!/^https?:/i.test(s) || !tunnelHost(s)) return p;
+      return p.then(function(r){
+        if(r.status >= 500) return retryWithNewHost(s, o).then(function(r2){ return r2 || r; });
+        return r;
+      }, function(err){
+        return retryWithNewHost(s, o).then(function(r2){ if(r2) return r2; throw err; });
+      });
+    };
+  }catch(e){}
+})();
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#121212">
+<meta name="color-scheme" content="dark">
+<meta name="format-detection" content="telephone=no,email=no,address=no">
+<!-- iOS：加到主屏幕后按独立 App 跑，状态栏透明、顶部自己留安全区 -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="wish">
+<title>wish</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="apple-touch-startup-image" href="cover.png">
+<style>
+  :root{
+    --bg:#121212; --bg2:#181818; --card:#1f1f1f; --line:#2b2b2b;
+    --txt:#ececec; --dim:#8d8d93; --accent:#8f7bff; --accent2:#6f5cf0;
+    --me:#2f2f37; --her:#1e1e1e;
+    --ning:#8f7bff; --hui:#6b7c8f;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{background:#0b0b0b;color:var(--txt);font-family:-apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;display:flex;justify-content:center}
+  #app{width:100%;max-width:520px;height:var(--app-h,100dvh);background:var(--bg);display:flex;flex-direction:column;position:relative;overflow:hidden;box-shadow:0 0 40px rgba(0,0,0,.6)}
+
+  /* 启动页：选一个聊天对象 */
+  #splash{position:absolute;inset:0;z-index:40;background:radial-gradient(120% 80% at 50% 0%,#20202b 0%,#101010 60%,#0a0a0a 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;transition:opacity .45s,transform .45s}
+  #splash.hide{opacity:0;transform:scale(1.03);pointer-events:none}
+  #splash .cov{position:relative;width:100%;height:100%;border-radius:24%;overflow:hidden;background:#000;display:grid;place-items:center;border:1px solid #1b1b21;box-shadow:0 16px 44px rgba(0,0,0,.6),0 0 0 6px rgba(255,255,255,.03)}
+  /* 图标＝cover.png：底图压暗（开场融进黑底），上层原图从右下角扩散，铺满后与图片完全一致 */
+  #splash .cov .cv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;z-index:0;filter:brightness(.3)}
+  #splash .cov .shine{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:1;--covr:0%;opacity:0;
+    background:url(cover.png) center/cover no-repeat;
+    -webkit-mask:radial-gradient(circle at 100% 100%,#000 0%,#000 var(--covr),rgba(0,0,0,0) calc(var(--covr) + 26%));
+    mask:radial-gradient(circle at 100% 100%,#000 0%,#000 var(--covr),rgba(0,0,0,0) calc(var(--covr) + 26%));
+    animation:covFade .9s ease-out 2.05s both,covShine 1.9s cubic-bezier(.3,.65,.3,1) 2.05s both}
+  #splash .nm{font-size:26px;letter-spacing:.22em;font-weight:200;color:#f2f2f5;opacity:0}
+  #splash .sub{font-size:11px;color:#6f6f77;letter-spacing:.16em;margin-bottom:6px;opacity:0;transition:opacity .6s ease-out .1s}
+  /* 主页第三个入口：场景（两个人同时在线） */
+  /* 场景入口：只有两个字、居中，宽度和两张人物卡的总宽对齐（118×2 + 12） */
+  .sceneEntry{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:248px;margin:0 auto 6px;padding:12px 0;border-radius:14px;
+    border:1px solid rgba(143,123,255,.28);background:linear-gradient(180deg,rgba(143,123,255,.13),rgba(143,123,255,.04));
+    color:#ded7ff;opacity:0;transition:opacity .6s ease-out .3s}
+  .sceneEntry b{font-size:13.5px;font-weight:500;letter-spacing:.22em;padding-left:.22em}
+  #unlock .who{font-size:11.5px;color:#9d94e8;text-align:center;min-height:16px;letter-spacing:.05em}
+  #splash .ver{position:absolute;bottom:20px;font-size:11px;color:#55555c;letter-spacing:.1em;opacity:0;transition:opacity .6s ease-out .46s}
+  #splash .tip{font-size:10.5px;color:#63636c;letter-spacing:.05em;margin-top:2px}
+
+  /* 顶栏 */
+  #top{position:relative;flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--bg2)}
+  #top .av{width:36px;height:36px;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:15px;color:#fff;border:1px solid #2e2e38;flex:0 0 36px}
+  #top .av img{width:100%;height:100%;object-fit:cover;display:block}
+  #top .av.ning{background:linear-gradient(160deg,#6a5ae0,#3c3277)}
+  #top .av.hui{background:linear-gradient(160deg,#59697c,#2b333d)}
+  #top .tt{flex:1;min-width:0}
+  #top .t1{display:flex;align-items:baseline;gap:7px;color:#f4f4f6}
+  #top .who{font-size:15px;letter-spacing:.1em;color:#f4f4f6}
+  #top .brand{font-size:10px;font-weight:300;color:#7b7689;letter-spacing:.16em}
+  .nick{font-size:10px;color:#8b8b95;margin-left:7px;letter-spacing:.06em;font-weight:300}
+  #top .t2{font-size:11px;color:var(--dim);margin-top:2px;display:flex;align-items:center;gap:5px}
+  .dot{width:6px;height:6px;border-radius:50%;background:#4ade80;box-shadow:0 0 6px #4ade80}
+  #top button{background:#232329;border:1px solid #2f2f38;color:#c7c7cf;border-radius:10px;padding:8px 10px;font-size:12px}
+  #top .clr{background:#2a1e21;border-color:#4a2c31;color:#e0a2aa;padding:8px 9px}
+  #top .btns{display:flex;gap:6px;flex:0 0 auto}
+  /* 齿轮（原切换+设置合并）：六齿、圆边，点一下慢慢转一圈再开设置 */
+  #top .gear{width:32px;height:32px;padding:0;display:grid;place-items:center;background:#232329;
+    border:1px solid #2f2f38;border-radius:10px;color:#bdb8d0}
+  #top .gear svg{display:block;transform-origin:50% 50%}
+  #top .gear.turn svg{animation:gearSpin 1.4s linear}
+  @keyframes gearSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+  /* 切换对象图标 + 从图标弹出的小窗 */
+  #top .icbtn{width:32px;height:32px;padding:0;display:grid;place-items:center;background:#232329;
+    border:1px solid #2f2f38;border-radius:10px;color:#bdb8d0}
+  .swpop{position:absolute;top:44px;right:40px;z-index:40;width:168px;background:#17161f;
+    border:1px solid #322d45;border-radius:12px;box-shadow:0 10px 26px rgba(0,0,0,.5);padding:8px;
+    display:none;transform-origin:top right;animation:popIn .18s ease-out}
+  @keyframes popIn{from{opacity:0;transform:scale(.9) translateY(-4px)}to{opacity:1;transform:none}}
+  .swpop .h{font-size:10.5px;color:#8b86a3;letter-spacing:.08em;padding:2px 4px 6px}
+  #top .swpop .swrow{display:flex;align-items:center;gap:8px;width:100%;background:#1e1c2a;border:1px solid #2f2b40;
+    border-radius:9px;padding:7px 8px;margin-bottom:5px;color:#dcd9e8;font-size:12.5px;text-align:left}
+  #top .swpop .swrow img{width:22px;height:22px;border-radius:50%;object-fit:cover}
+  #top .swpop .swrow .ph{width:22px;text-align:center;color:#8b86a3;font-size:14px}
+  #top .swpop .swrow em{margin-left:auto;font-style:normal;font-size:10px;color:#7d7891}
+  #top .swpop .swrow.on{opacity:1;border-color:#6d5aa8;background:#272140;animation:onPulse 1.6s ease-in-out infinite}
+  #top .swpop .swrow.on em{color:#c9a6ff}
+  @keyframes onPulse{0%,100%{box-shadow:0 0 0 rgba(143,123,255,0)}50%{box-shadow:0 0 12px rgba(150,130,255,.55)}}
+  #top .swpop .swrow:active{background:#2a2740}
+  #own{display:none !important}
+
+  /* 聊天区 */
+  #chat{flex:1;overflow-y:auto;padding:16px 14px 10px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth}
+  .row{display:flex;gap:8px;align-items:flex-start}
+  .row.me{flex-direction:row-reverse}
+  .bib{width:28px;height:28px;border-radius:9px;overflow:hidden;flex:0 0 28px;border:1px solid #2b2b33;display:flex;align-items:center;justify-content:center;font-size:12px;color:#e8e8ee}
+  .bib img{width:100%;height:100%;object-fit:cover;display:block}
+  .bib img{width:100%;height:100%;object-fit:cover;display:block}
+  .bib.ning{background:linear-gradient(160deg,#6a5ae0,#3c3277)}
+  .bib.hui{background:linear-gradient(160deg,#59697c,#2b333d)}
+  .bib .me{background:#3a3f52;color:#cfd6ff;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+  .bub{max-width:76%;padding:9px 13px;border-radius:14px;font-size:15px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+  .bub.her{background:var(--her);border:1px solid #262626;color:#e9e9ec;border-top-left-radius:5px}
+  .bub.me{background:var(--me);color:#d8d8de;border-top-right-radius:5px}
+  .typing{display:inline-flex;gap:4px;padding:2px 0}
+  .typing i{width:5px;height:5px;border-radius:50%;background:#7a7a85;animation:bl 1.2s infinite}
+  .typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+  @keyframes bl{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-2px)}}
+  .cur{opacity:.6;animation:curbl 1s steps(1) infinite}
+  @keyframes curbl{0%,49%{opacity:.6}50%,100%{opacity:.12}}
+
+  /* 输入区 */
+  #bar{flex:0 0 auto;padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:var(--bg2);border-top:1px solid var(--line);display:flex;gap:8px;align-items:flex-end}
+  #in{flex:1;resize:none;background:#1b1b1b;border:1px solid #2c2c33;border-radius:16px;color:#eaeaea;padding:10px 14px;font-size:15px;line-height:1.5;max-height:120px;outline:none;font-family:inherit;overflow-y:auto;scrollbar-width:none}
+  #in::-webkit-scrollbar{width:0;height:0;display:none}
+  #in:focus{border-color:#4a4170;box-shadow:0 0 0 3px rgba(143,123,255,.08)}
+  #send{min-width:64px;height:38px;flex:0 0 auto;padding:0 15px;border-radius:19px;border:none;background:linear-gradient(180deg,var(--accent),var(--accent2));color:#fff;font-size:13.5px;letter-spacing:.06em;display:flex;align-items:center;justify-content:center}
+  #send:disabled{opacity:.35}
+
+  /* 弹层 */
+  .sheet{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(0,0,0,.55);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .25s}
+  .sheet.on{opacity:1;pointer-events:auto}
+  .panel{background:#161616;border-top:1px solid #2b2b33;border-radius:20px 20px 0 0;padding:14px 16px calc(22px + env(safe-area-inset-bottom));transform:translateY(20px);transition:transform .25s;max-height:84%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
+  .sheet.on .panel{transform:none}
+  .ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .ph h3{font-size:15px;font-weight:500;color:#f0f0f3}
+  .ph .x{background:none;border:none;color:#77777f;font-size:18px;padding:4px 6px}
+  .card{background:var(--card);border:1px solid #2a2a30;border-radius:14px;padding:12px 14px;margin-bottom:10px}
+  .card .k{font-size:12px;color:var(--dim);margin-bottom:6px}
+  .card .v{font-size:14px;color:#e6e6ea}
+  .rowline{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .btn{background:#26262f;border:1px solid #34343e;color:#cfcaf5;border-radius:10px;padding:8px 14px;font-size:13px}
+  .btn.pri{background:linear-gradient(180deg,var(--accent),var(--accent2));border:none;color:#fff}
+  .btn:disabled{opacity:.5}
+  .pack{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #24242a;font-size:13px}
+  .pack:last-child{border-bottom:none}
+  .pack .nm{color:#e3e3e8}
+  .pack .sz{color:var(--dim);font-size:11px;margin-top:3px}
+  .tag{font-size:10px;padding:2px 7px;border-radius:20px;border:1px solid #3b3558;color:#b8adff;margin-left:6px}
+  .log{font-size:12px;color:#9a9aa3;line-height:1.8;white-space:pre-wrap}
+  .toast{position:absolute;left:50%;top:58px;transform:translateX(-50%);background:#2a2a33;color:#e8e8ee;font-size:12px;padding:8px 14px;border-radius:10px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:50}
+  .toast.on{opacity:1}
+
+  /* 底部「已拥有」条：激活过的人直接点开 */
+  #own{flex:0 0 auto;display:flex;align-items:center;gap:7px;padding:7px 14px 0;background:var(--bg2)}
+  #own .lb{font-size:10px;color:#6f6f77;letter-spacing:.1em;margin-right:2px}
+  #own .chip{font-size:11.5px;color:#c9c4ef;border:1px solid #332f4a;background:#1d1b28;border-radius:14px;padding:4px 10px 4px 5px;letter-spacing:.06em;display:inline-flex;align-items:center;gap:5px}
+  #own .chip img{width:18px;height:18px;border-radius:50%;object-fit:cover;display:block;border:1px solid rgba(255,255,255,.12)}
+  #own .chip.on{background:linear-gradient(180deg,#8f7bff,#6f5cf0);border-color:transparent;color:#fff}
+  #own .chip.lock{color:#5c5c66;border-color:#292930;background:#161617}
+  #own .sp{flex:1}
+  #own .sw{font-size:11px;color:#9d94e8;border:1px solid #35304f;background:#1b1929;border-radius:14px;padding:5px 10px}
+
+  /* 主页：两张人物卡 + 下载入口 */
+  .pcards{display:flex;gap:12px;margin:6px 0 14px;opacity:0;transition:opacity .6s ease-out .22s}
+  .pcard{width:118px;padding:12px 10px 10px;border-radius:16px;border:1px solid #2c2a3c;background:#141420;display:flex;flex-direction:column;align-items:center;gap:6px;color:#ddd}
+  .pcard img{width:52px;height:52px;border-radius:50%;object-fit:cover;border:1px solid rgba(255,255,255,.12)}
+  .pcard b{font-size:15px;font-weight:600;letter-spacing:.06em}
+  .pcard .st{font-size:10.5px;color:#7a7a86;border:1px solid #2b2b36;border-radius:20px;padding:2px 8px}
+.pcard .net{font-size:10px;letter-spacing:.02em;color:#6f6f7b}
+.pcard .net.cloud{color:#7fe3a1}
+  .pcard.on{border-color:#4a3f7d;background:#181627;box-shadow:0 0 0 1px rgba(143,123,255,.12) inset}
+  .pcard.on .st{color:#b8adff;border-color:#3b3558}
+  .dlbtn{margin-top:14px;font-size:12.5px;color:#c9c4ef;border:1px solid #35304f;background:#1b1929;border-radius:12px;padding:9px 16px}
+  .dlbtn:active{background:#221f33}
+
+  /* 更新进度圆环：灰底环 + 紫色呼吸，进度从紫顺时针渐变到蓝紫 */
+  /* 统一进度条：更新与下载共用同一套视觉 */
+  .prog{display:none;margin-top:12px}
+  .prog.on{display:block}
+  .prog .row{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:11px;color:#8b86a0;letter-spacing:.04em}
+  .prog .row .pct{color:#e7e1ff;font-weight:600;font-size:12px}
+  .prog .track{height:8px;border-radius:6px;background:#22212b;overflow:hidden}
+  .prog .fill{height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#8f7bff,#5b7cff);transition:width .18s linear}
+  .prog.indet .fill{width:38%;animation:progSlide 1.15s ease-in-out infinite}
+  @keyframes progSlide{0%{margin-left:-38%}100%{margin-left:100%}}
+  .pack.sel{background:#1b1726;border-bottom-color:#3b3558}
+  .pack .rd{width:14px;height:14px;border-radius:50%;border:1px solid #45405c;margin-right:10px;flex:0 0 auto}
+  .pack.sel .rd{border-color:#8f7bff;background:radial-gradient(circle,#8f7bff 0 45%,transparent 46%)}
+
+  /* 启动动画：黑屏 → lh 字符融进黑底 → 紫环绕图标转一圈 → 黑底散开、主页淡入 */
+  #splash{isolation:isolate;background:radial-gradient(120% 80% at 50% 0%,#20202b 0%,#101010 60%,#0a0a0a 100%)}
+  #splash .bkl{position:absolute;inset:0;background:#000;z-index:-1;opacity:0;transition:opacity .3s}
+  #splash .covWrap{position:relative;width:min(40vw,150px);aspect-ratio:1;flex:0 0 auto}
+  #splash .bring{position:absolute;inset:-9px;border-radius:50%;z-index:230;opacity:0;pointer-events:none;
+    background:conic-gradient(from 0deg,rgba(143,123,255,0) 0deg,rgba(143,123,255,.18) 42deg,rgba(160,140,255,.92) 80deg,#efe9ff 92deg,rgba(143,123,255,0) 122deg);
+    -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px));
+    mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px));
+    filter:drop-shadow(0 0 7px rgba(143,123,255,.75))}
+  #splash.boot .cov,#splash.boot .nm,#splash.boot .sub,#splash.boot .pcards,#splash.boot .sceneEntry,#splash.boot .ver{opacity:0}
+  #splash.boot .bkl{opacity:1}
+  #splash.boot .cov{transition:opacity .5s ease-out}
+  #splash.boot.b2 .cov{opacity:1;animation:bootLogo .6s ease-out both}
+  #splash.boot.b2 .bring{opacity:1;animation:orbitOnce 1s cubic-bezier(.42,0,.25,1) both}
+  #splash.home .nm{animation:nmIn 1.1s cubic-bezier(.25,.8,.3,1) .05s both}
+  #splash.home .sub,#splash.home .pcards,#splash.home .sceneEntry,#splash.home .ver{opacity:1}
+  #splash.boot.b3 .bkl{opacity:0;transition:opacity .8s ease-out}
+  #splash.boot.b4 .cov{opacity:1;animation:covUp .8s ease-out both}
+  #splash.boot.b4 .bring{opacity:0;animation:none}
+  /* 启动幕布：全黑 → 背景色渐显 + 整版 lh → 连接环 */
+  #splash .bcover{position:absolute;inset:0;z-index:238;opacity:0;pointer-events:none;transition:opacity .5s ease-out}
+  #splash .bcover.on{opacity:1}
+  #splash .bcover .bg{position:absolute;inset:0;opacity:0;transition:opacity .72s ease-out;
+    background:radial-gradient(120% 80% at 50% 0%,#20202b 0%,#101010 60%,#0a0a0a 100%)}
+  #splash .bcover img{position:absolute;left:50%;top:50%;width:min(38vw,168px);height:auto;object-fit:contain;display:block;
+    opacity:0;transform:translate(-50%,-50%) scale(1.05);transition:opacity .88s ease-out,transform 1.15s cubic-bezier(.22,.68,.24,1)}
+  #splash .bcover.in{opacity:1}
+  #splash.bcs .covWrap,#splash.bcs .nm,#splash.bcs .sub,#splash.bcs .pcards,#splash.bcs .sceneEntry,#splash.bcs .ver{opacity:0}
+  #splash .bcover.in .bg{opacity:1}
+  #splash .bcover.in img{opacity:1;transform:translate(-50%,-50%)}
+  #splash .bcover.out{opacity:0;transition:opacity .5s ease-in}
+  /* —— 启动动画 v2：纯黑起手 → 连接环 → 主页渐入 —— */
+  #splash.pre .bcover,#splash.pre .covWrap,#splash.pre .nm,#splash.pre .sub,#splash.pre .pcards,#splash.pre .sceneEntry,#splash.pre .ver,#splash.pre .conn{opacity:0;transition:none}
+  #splash.reveal .covWrap{animation:rvCov .82s cubic-bezier(.22,.68,.24,1) both}
+  #splash.reveal .nm{animation:rvUp .74s cubic-bezier(.22,.68,.24,1) .12s both}
+  #splash.reveal .sub{animation:rvUp .7s cubic-bezier(.22,.68,.24,1) .2s both}
+  #splash.reveal .pcards{animation:rvUp .8s cubic-bezier(.22,.68,.24,1) .27s both}
+  #splash.reveal .sceneEntry{animation:rvUp .72s cubic-bezier(.22,.68,.24,1) .34s both}
+  #splash.reveal .ver{animation:rvFade .62s ease-out .38s both}
+  @keyframes rvCov{0%{opacity:0;transform:scale(.94)}100%{opacity:1;transform:none}}
+  @keyframes rvUp{0%{opacity:0;transform:translate3d(0,14px,0)}100%{opacity:1;transform:none}}
+  @keyframes rvFade{0%{opacity:0}100%{opacity:1}}
+  /* 启动连接服务器：紫色呼吸圆环 + 进度 + 直接进本地 */
+  #splash .conn{position:absolute;inset:0;z-index:241;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    opacity:0;pointer-events:none;transform:scale(.985);
+    transition:opacity .46s cubic-bezier(.22,.68,.24,1),transform .46s cubic-bezier(.22,.68,.24,1);will-change:opacity,transform}
+  #splash .conn.on{opacity:1;transform:none;pointer-events:auto}
+  #splash .conn.out{opacity:0;transform:scale(.976);transition:opacity .38s ease-in,transform .38s ease-in}
+  #splash .conn .cring{position:relative;width:158px;height:158px;flex:0 0 auto}
+  #splash .conn .halo{position:absolute;inset:-4px;border-radius:50%;box-shadow:0 0 0 rgba(143,123,255,0);animation:connBreath 2.6s ease-in-out infinite}
+  #splash .conn .trk{position:absolute;inset:0;border-radius:50%;border:1.5px solid #2a2934}
+  #splash .conn .arc{position:absolute;inset:0;border-radius:50%;--deg:0deg;
+    background:conic-gradient(from -90deg,#8f7bff 0deg,#6f76ff calc(var(--deg) * .6),#5b7cff var(--deg),rgba(0,0,0,0) var(--deg));
+    -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));
+    mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px))}
+  #splash .conn .cin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+  #splash .conn .cin b{font-size:12px;font-weight:500;color:#cfc9f2;letter-spacing:.18em}
+  #splash .conn .cin .ln{width:66px;height:1px;background:linear-gradient(90deg,rgba(143,123,255,0),rgba(143,123,255,.6),rgba(143,123,255,0))}
+  #splash .conn .cin strong{font-size:19px;font-weight:500;color:#ece7ff;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+  #splash .conn .cin em{font-style:normal;font-size:9.5px;color:#6f6a80;letter-spacing:.1em}
+  #splash .conn .cbtn{position:absolute;left:0;right:0;bottom:86px;margin:0 auto;width:176px;padding:9px 0;border-radius:22px;
+    border:1px solid #3a3357;background:#171525;color:#bdb4ea;font-size:11.5px;letter-spacing:.08em}
+  #splash .conn .cbtn:active{background:#211d33}
+  @keyframes connBreath{0%,100%{box-shadow:0 0 0 rgba(143,123,255,0)}50%{box-shadow:0 0 26px rgba(143,123,255,.45)}}
+
+  @keyframes bootLogo{0%{opacity:0;transform:scale(.96);filter:blur(3px) brightness(.55)}60%{opacity:.42;filter:blur(1px) brightness(.7)}100%{opacity:.62;transform:none;filter:none}}
+  @property --covr{syntax:"<percentage>";inherits:false;initial-value:0%}
+  @keyframes covShine{0%{--covr:0%}100%{--covr:172%}}
+  @keyframes covFade{0%{opacity:0}100%{opacity:1}}
+  @keyframes covUp{0%{opacity:.62}100%{opacity:1}}
+  @keyframes nmIn{0%{opacity:0;transform:translateY(7px);filter:blur(3px)}100%{opacity:1;transform:none;filter:none}}
+  @keyframes orbitOnce{0%{opacity:0;transform:rotate(-24deg)}8%{opacity:1}82%{opacity:1}100%{opacity:0;transform:rotate(336deg)}}18%{opacity:.9}34%{opacity:.25}52%{opacity:1}68%{opacity:.3}84%{opacity:.95}100%{opacity:.45}}
+</style>
+</head>
+<body>
+<!-- 原生传下来的进度（同步界面、下模型、下更新）都画在这里，不再弹系统黑框 -->
+<style>
+#wProg{position:fixed;left:0;right:0;bottom:0;z-index:9999;display:none;padding:0 12px 14px;pointer-events:none}
+#wProg .wpCard{background:rgba(18,17,24,.97);border:1px solid rgba(143,123,255,.35);border-radius:14px;padding:10px 13px;box-shadow:0 12px 30px rgba(0,0,0,.55)}
+#wProg .wpTop{display:flex;align-items:center;gap:10px;font-size:12.5px;color:#e8e6f5}
+#wProg .wpMsg{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#wProg .wpPct{color:#8F7BFF;font-size:12px;font-variant-numeric:tabular-nums;flex:0 0 auto}
+#wProg .wpBar{margin-top:9px;height:6px;border-radius:6px;background:#1E1E26;overflow:hidden}
+#wProg .wpBar i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#8f7bff,#b0a5ff);transition:width .25s ease}
+@supports(padding:max(0px)){ #wProg{padding-bottom:calc(14px + env(safe-area-inset-bottom))} }
+</style>
+<div id="wProg"><div class="wpCard">
+  <div class="wpTop"><span class="wpMsg" id="wpMsg">正在加载…</span><span class="wpPct" id="wpPct">0%</span></div>
+  <div class="wpBar"><i id="wpBar"></i></div>
+</div></div>
+<script>
+/* 统一调度器：所有常驻轮询共用一个 1 秒心跳，隐藏页整体停摆 */
+window.__wishTasks = [];
+function wishRunner() {
+  if (document.hidden) return;
+  var now = Date.now();
+  for (var i = 0; i < window.__wishTasks.length; i++) {
+    var t = window.__wishTasks[i];
+    if (now < t.due) continue;
+    t.due = now + t.ms;
+    try { t.fn(); } catch (e) {}
+  }
+}
+window.wishEvery = function (name, ms, fn) {
+  if (!fn) return;
+  ms = Math.max(1000, ms || 1000);
+  window.__wishTasks.push({ n: name, ms: ms, fn: fn, due: Date.now() + ms });
+  if (!window.__wishTick) window.__wishTick = setInterval(wishRunner, 1000);
+};
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden) return;
+  var now = Date.now();
+  for (var i = 0; i < window.__wishTasks.length; i++) window.__wishTasks[i].due = now + window.__wishTasks[i].ms;
+});
+window.wishProg = function (pm, msg) {
+  var o = document.getElementById('wProg');
+  if (!o) return;
+  var m = document.getElementById('wpMsg'), p = document.getElementById('wpPct'), b = document.getElementById('wpBar');
+  if (msg) m.textContent = msg;
+  if (pm == null) { o.style.display = 'none'; b.style.width = '0'; return; }
+  if (pm < 0) {
+    // 拿不到总长度：只报文字 + 一截不确定的槽
+    o.style.display = 'block'; p.textContent = '…'; b.style.width = '38%';
+    return;
+  }
+  o.style.display = 'block';
+  var pct = Math.max(0, Math.min(100, pm / 10));
+  b.style.width = pct + '%';
+  p.textContent = Math.round(pct) + '%';
+  if (pm >= 1000) {
+    clearTimeout(window.__wpT);
+    window.__wpT = setTimeout(function () { o.style.display = 'none'; b.style.width = '0'; }, 900);
+  }
+};
+</script>
+<div id="app">
+
+  <div id="splash">
+    <div class="bkl"></div>
+    <div class="bcover" id="bootCov"><div class="bg"></div><img src="boot-mark.png" alt=""></div>
+    <div class="covWrap">
+      <div class="cov"><img class="cv" src="cover.png" alt=""><div class="shine"></div></div>
+      <div class="bring"></div>
+    </div>
+    <div class="nm">wish</div>
+    <div class="sub" id="homeSub">选择会话</div>
+    <div class="pcards">
+      <button class="pcard" id="cardNing">
+        <img src="avatar-ning.png" alt="宁">
+        <b>宁</b>
+        <span class="st" id="stNing">未解锁</span>
+        <em class="net" id="netNing">仅本地在线</em>
+      </button>
+      <button class="pcard" id="cardHui">
+        <img src="avatar-hui.png" alt="灰">
+        <b>灰</b>
+        <span class="st" id="stHui">未解锁</span>
+        <em class="net" id="netHui">仅本地在线</em>
+      </button>
+    </div>
+    <button class="sceneEntry" id="cardScene"><b>场景</b></button>
+    <div class="conn on" id="connOv">
+      <div class="cring">
+        <div class="halo"></div>
+        <div class="trk"></div>
+        <div class="arc" id="connArc"></div>
+        <div class="cin">
+          <b>连接服务器</b>
+          <i class="ln"></i>
+          <strong id="connPc">0%</strong>
+          <em id="connTry">（1/3）</em>
+        </div>
+      </div>
+      <button class="cbtn" id="btnLocal">直接进入本地模式</button>
+    </div>
+    <div class="ver" id="splashVer">v1.8.4</div>
+  </div>
+
+  <div id="top">
+    <div class="av ning" id="topAv">宁</div>
+    <div class="tt">
+      <div class="t1"><span class="who" id="topNick">宁</span><span class="brand">wish</span></div>
+      <div class="t2"><span class="dot" id="dot"></span><span id="st">本地模型 · 已就绪</span><span id="packTag" style="color:#6f6f77"></span><span id="cloudBadge" style="display:none;margin-left:6px;padding:1px 6px;border-radius:8px;background:#20304a;color:#8fb6ff;font-size:10px"></span></div>
+    </div>
+    <div class="btns">
+      <button id="btnSw" class="icbtn" title="切换聊天对象" aria-label="切换聊天对象">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 8.5h11"/>
+            <path d="M12 5.5l3 3-3 3"/>
+            <path d="M20 15.5H9"/>
+            <path d="M12 12.5l-3 3 3 3"/>
+          </g>
+        </svg>
+      </button>
+      <div class="swpop" id="swPop">
+        <div class="h">切换聊天对象</div>
+        <button class="swrow" data-p="ning"><img src="avatar-ning.png" alt=""><span>宁</span><em></em></button>
+        <button class="swrow" data-p="hui"><img src="avatar-hui.png" alt=""><span>灰</span><em></em></button>
+        <button class="swrow" data-act="pick"><span class="ph">↩</span><span>去主页选人</span><em></em></button>
+      </div>
+      <button id="btnMenu" class="gear" title="设置" aria-label="设置">
+        <svg viewBox="0 0 40 40" width="21" height="21" aria-hidden="true">
+          <g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+            <circle cx="20" cy="20" r="8.8"/>
+            <circle cx="20" cy="20" r="3.4"/>
+            <rect x="17.5" y="5.6" width="5" height="6.6" rx="2.4"/>
+            <rect x="17.5" y="5.6" width="5" height="6.6" rx="2.4" transform="rotate(60 20 20)"/>
+            <rect x="17.5" y="5.6" width="5" height="6.6" rx="2.4" transform="rotate(120 20 20)"/>
+            <rect x="17.5" y="5.6" width="5" height="6.6" rx="2.4" transform="rotate(180 20 20)"/>
+            <rect x="17.5" y="5.6" width="5" height="6.6" rx="2.4" transform="rotate(240 20 20)"/>
+            <rect x="17.5" y="5.6" width="5" height="6.6" rx="2.4" transform="rotate(300 20 20)"/>
+          </g>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="chat"></div>
+
+  <div id="bar">
+    <textarea id="in" rows="1" placeholder="说点什么…"></textarea>
+    <button id="send" onclick="sendMsg()">发送</button>
+  </div>
+
+  <div id="own">
+    <span class="lb">已拥有</span>
+    <button class="chip" id="chipNing">宁</button>
+    <button class="chip" id="chipHui">灰</button>
+    <span class="sp"></span>
+    <button class="sw" id="chipSwitch">换人</button>
+  </div>
+
+  <div class="sheet" id="sheet">
+    <div class="panel">
+      <div class="ph"><h3>设置与更新</h3><button class="x" id="btnClose">×</button></div>
+
+      <div class="card">
+        <div class="rowline">
+          <div>
+            <div class="k">当前版本</div>
+            <div class="v" id="curVer">v1.8.4</div>
+            <div class="v" id="nativeVer" style="font-size:11px;color:#7a7a85"></div>
+          </div>
+          <button class="btn pri" id="btnCheck">检查更新</button>
+        </div>
+        <div class="prog" id="updProg">
+          <div class="row"><span class="tip">更新中</span><span class="pct">0%</span></div>
+          <div class="track"><div class="fill"></div></div>
+        </div>
+        <div class="log" id="updLog" style="margin-top:10px;display:none"></div>
+        <div style="margin-top:10px"><button class="btn" id="btnRestart">重启客户端</button></div>
+      </div>
+
+      <div class="card">
+        <div class="rowline">
+          <div>
+            <div class="k">当前账号</div>
+            <div class="v" id="acctName">—</div>
+            <div class="k" id="acctState" style="margin-top:4px">—</div>
+          </div>
+          <button class="btn" id="btnLogout">退出登录</button>
+        </div>
+        <div style="margin-top:10px"><button class="btn" id="btnSyncAcct">同步账号至后台</button></div>
+      </div>
+
+      <div class="card">
+        <div class="k">聊天对象</div>
+        <div class="rowline">
+          <div class="v">当前：<span id="curPersona">—</span></div>
+          <div style="display:flex;gap:6px">
+            <button class="btn" id="pNing">切换「宁」</button>
+            <button class="btn" id="pHui">切换「灰」</button>
+          </div>
+        </div>
+        <div class="v" style="line-height:1.7;color:#a9a9b2;font-size:12px;margin-top:8px">宁、灰均已解锁，点击即可进入。如需两人同时在线，请返回主页进入「场景」。</div>
+      </div>
+
+        <div class="card" id="cardCloud">
+        <div class="k">运行模式：云端 / 本地（只能选一个）</div>
+        <div class="v" style="line-height:1.7;color:#a9a9b2;font-size:12px">勾选「启用云端」后仅使用电脑端服务器，手机端全部本地模型将停用；取消勾选即切回本地模式，与云端彻底断开。切换过程将重启一次客户端。</div>
+        <div class="rowline" style="margin-top:8px">
+          <input id="cloudUrl" placeholder="https://…" style="flex:1;background:#1a1a20;border:1px solid #2a2a33;border-radius:8px;color:#e6e6ea;padding:8px;font-size:12px">
+        </div>
+        <div class="rowline" style="margin-top:6px">
+          <input id="cloudToken" placeholder="访问密钥（可选）" style="flex:1;background:#1a1a20;border:1px solid #2a2a33;border-radius:8px;color:#e6e6ea;padding:8px;font-size:12px">
+        </div>
+        <div class="rowline" style="margin-top:10px">
+          <label style="display:flex;align-items:center;gap:8px;color:#c9c9d2;font-size:12px"><input type="checkbox" id="cloudOn"> 启用云端</label>
+          <button class="btn pri" id="btnCloudSave">保存并重启</button>
+        </div>
+        <div class="rowline" style="margin-top:8px">
+          <button class="btn" id="btnCloudExit" style="flex:1">退出云端模式</button>
+        </div>
+        <div class="v" style="line-height:1.7;color:#a9a9b2;font-size:11.5px;margin-top:6px">退出云端模式后自动进入离线模式：断开云端连接，改用本机模型，不再上传数据。</div>
+        <div class="v" id="runMode" style="margin-top:8px;font-size:12px;color:#8F7BFF">当前：—</div>
+        <div class="v" id="cloudModels" style="margin-top:6px;font-size:12px;color:#bfc2cc">云端模型：—</div>
+      </div>
+
+      <div class="card" id="cardPack">
+        <div class="k">模型档位（按设备内存选择，切换档位将重新下载）</div>
+        <div class="v" style="margin-bottom:8px">当前：<span id="curPack">—</span></div>
+        <div id="packList"></div>
+        <div class="v" style="line-height:1.7;color:#a9a9b2;font-size:12px;margin-top:8px">档位越高，人物表现越接近真实，同时占用更多内存与算力；1G 档可保证基础对话能力，人物设定表现相对简化。切换时请保持屏幕常亮，下载中断后将自动续传。</div>
+      </div>
+
+      <div class="card">
+        <div class="k">人设文件</div>
+        <div class="v" style="line-height:1.7;color:#a9a9b2;font-size:13px">宁 = webui\persona-ning.txt，灰 = webui\persona-hui.txt。修改并保存后点击「重新载入人物设定」即可生效，无需重启。</div>
+        <div style="margin-top:10px"><button class="btn" id="btnRestartHint">重新载入人物设定</button></div>
+      </div>
+
+      <div class="card">
+        <div class="k">聊天记录</div>
+        <div class="v" style="line-height:1.7;color:#a9a9b2;font-size:13px">仅清除当前人物的聊天记录（宁、灰分别保存），清除后无法恢复。</div>
+        <div style="margin-top:10px"><button class="btn" id="btnClear">清除聊天记录</button></div>
+      </div>
+
+      <div class="card" id="cardDlPacks">
+        <div class="k">下载中心 · 本地模型（离线或服务器不可用时使用）</div>
+        <div class="v" style="margin-bottom:6px;color:#a9a9b2;font-size:12px">下载至手机后可离线使用</div>
+        <div class="v" style="margin-bottom:8px">当前档位：<span id="dlCurPack">—</span></div>
+        <div id="dlPackList"></div>
+        <div class="prog" id="dlProg">
+          <div class="row"><span class="tip">下载中</span><span class="pct">0%</span></div>
+          <div class="track"><div class="fill"></div></div>
+        </div>
+        <div style="margin-top:12px"><button class="btn pri" id="dlGo" disabled>请选择档位</button></div>
+        <div class="v" style="line-height:1.7;color:#a9a9b2;font-size:12px;margin-top:8px">离线备用方案：下载本地模型后可完全脱离网络限制；但本地推理对设备性能要求较高，请根据设备性能选择合适档位，性能不足时会出现明显卡顿。</div>
+      </div>
+
+      <div class="card" id="cardDlData">
+        <div class="k">宁 / 灰 的人物数据（需已激活人物数据模型）</div>
+        <div class="v" style="line-height:1.7;color:#a9a9b2;font-size:12px">供本地模型配套使用；若云端在线可节省部分存储空间。该数据包体积较小，下载安装不影响正常使用。</div>
+        <div id="dlDataList" style="margin-top:10px"></div>
+        <div class="prog" id="dlDataProg">
+          <div class="row"><span class="tip">下载中</span><span class="pct">0%</span></div>
+          <div class="track"><div class="fill"></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="k">运行缓存</div>
+        <div class="v" style="line-height:1.7;color:#a9a9b2;font-size:13px">每 30 秒自动清理一次：内存中仅保留最近 16 条上下文，聊天记录已保存至本机，显示不受影响。<br>回复逐句发送，每句间隔 = 句长 × 0.3 秒（例如 5 个字约 1.5 秒）。</div>
+      </div>
+
+      <div class="card">
+        <div class="k">更新说明</div>
+        <div class="log" id="changelog">· v1.9.57：云端与本地模型互斥运行：云端模式下本地模型全部停用，切换云端前自动终止本地推理进程；切回本地模式即断开云端连接。聊天与记忆数据优先写入本机并标记待同步，重新连接云端后自动补传至后台（新增 /wish/chats 接口）
+· v1.9.56：移除原生提示框：启动阶段仅显示封面，不再显示黑底文字与进度条；模型同步、模型下载与客户端更新（APK）的进度统一改为网页底部进度浮层，与界面配色保持一致
+· v1.9.55：「联系灰」改为直连后台人工会话：进入时自动通知后台（携带账号与设备信息），后台看板弹出提醒，双方在同一会话窗口内实时对话，网页端每 3 秒拉取一次消息
+· v1.9.54：账号统一保存至后台：后台存在同名同密码账号时，任意设备均可直接登录；后台缺少记录时使用本机保存的密码自动补录；设置页显示同步状态并提供手动备份入口；后台新增账号总数统计与 CSV 导出
+· v1.9.53：完成 iOS / Safari 适配并支持「添加到主屏幕」：适配刘海屏安全区域、输入框 16px 字号防止整页缩放、PWA 图标与启动图、禁用双指缩放；网页版自动读取更新清单中的后台与网关地址
+· v1.9.52：界面支持热更新：新版网页从网络静默下载后直接替换，无需重新安装客户端；登录状态自动保持，不再每次弹出登录窗口；设置页可查看当前账号并退出登录
+· v1.9.51：原生界面（启动页、失败页、进度条）统一为网页端深色紫配色；启动时不再自动弹出更新提示，仅在设置页手动检查更新；云端地址改为跟随清单中的公网地址，网络环境变化后仍可连接
+· v1.9.50：启动前校验模型文件完整性，残缺文件自动删除并重新下载；模型下载先写入临时文件，长度校验通过后重命名；启动服务前按命令行清理占用 8080 端口的旧推理进程，避免端口冲突
+· v1.9.49：修复设置页版本误报（内核版本号此前为固定值）；移除失效的更新源；下载超时放宽至 40 秒，无法获取文件大小时显示已下载容量
+· v1.9.48：首页「场景」标题居中显示，宽度与上下两张人物卡对齐
+· v1.9.47：首页「场景」仅保留图标与标题；宁、灰均解锁后才显示场景入口，任一未解锁时仅显示两张人物卡
+· v1.9.46：家园界面右下角提示改为实时时钟（时:分:秒）
+· v1.9.45：场景更名为「家园」，背景视频放大至接近全屏（16:9 不变形）；移除「联系宁」入口；聊天区加高；发言后随机决定首句发起人，双方轮流应答，间隔 1.5 秒，最多 6 条
+· v1.9.44：场景改为视频居中偏上布局（16:9 不变形），下方依次为音乐、联系宁、联系灰、聊天区与输入框；双方同时应答，回复以气泡浮于视频之上，最多 6 条，20 秒后淡出
+· v1.9.43：移除激活码入口，主页仅保留宁、灰与「场景」入口；场景使用像素夜景视频作为循环背景，宁与灰两个会话并行在线，发言前需选择对象
+· v1.9.42：移动端首次进入需注册账号，账号信息同步至电脑端后台；离线时暂存本机，联网后自动补传，后台看板可查看设备型号
+· v1.9.41：启动动画与图标改版
+· v1.9.40：下载中心并入设置
+· v1.9.39：外号说明修正
+· v1.9.38：补人物外号
+· v1.9.37：家庭信息校正
+· v1.9.36：重写两个人设
+· v1.9.35：去掉回复前缀
+· v1.9.34：允许复读原话
+· v1.9.33：在线改纯镜像
+· v1.9.32：设置页在线档位
+· v1.9.31：采样参数调整
+· v1.9.30：推理引擎优化
+· v1.9.29：安装包兼容
+· v1.9.28：激活码只存哈希
+· v1.9.27：人物数据上线
+· v1.9.26：推理提速
+· v1.9.25：安全加固
+· v1.9.24：默认档位调整
+· v1.9.23：风格分离收尾
+· v1.9.22：逻辑与风格分离
+· v1.9.21：键盘不挡输入框
+· v1.9.20：换新图标
+· v1.9.19：启动回主页
+· v1.9.18：主页改版
+· v1.9.17：云端地址自动跟随
+· v1.9.16：联网即用
+· v1.9.15：上下文缓存提速
+· v1.9.14：新增云端模式
+· v1.9.13：内置基座模型
+· v1.9.12：升级不刷新修复
+· v1.9.11：五档模型
+· v1.9.10：更新源修复
+· v1.9.9：首句卡顿修复
+· v1.9.8：设备在线后台
+· v1.9.7：更新链路自检
+· v1.9.6：应用内更新
+· v1.9.1：提示词瘦身
+· v1.8.4：换真头像
+· v1.8.3：换封面
+· v1.8.2：激活记一次
+· v1.8.1：只留一个输入框</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+const MANIFEST_URL = "https://aka.doubaocdn.com/s/E7j5iYUkiG";
+let SYS = "", VER = {version:"1.9.1", packs:[]}, hist = [], busy = false;
+let logAll = [];
+const CACHE_MS = 30000;
+const CTX_KEEP = 16;
+const SENT_MS  = 120;
+
+/* ---------- 两个聊天对象 ---------- */
+const PERSONAS = {
+  ning: { name:'宁', file:'persona-ning.txt', lora:0, av:'ning', avatar:'avatar-ning.png' },
+  hui:  { name:'灰', file:'persona-hui.txt',  lora:1, av:'hui',  avatar:'avatar-hui.png'  }
+};
+const PK = 'wish_persona_v2';
+let PERSONA = localStorage.getItem(PK) || '';
+let HER = '宁';
+
+/* 每个对象一份聊天记录 */
+function logKey(p){ return 'wish_log_v2_' + p; }
+function loadLog(p){
+  try{ const a=JSON.parse(localStorage.getItem(logKey(p))||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; }
+}
+function saveLog(){
+  try{ localStorage.setItem(logKey(PERSONA), JSON.stringify(logAll.slice(-400))); }catch(e){ toast('本机存储写入失败'); }
+  markDirty('chat', PERSONA);   // 先存本机，连上云端再补传
+}
+
+/* 适配器：第 1 个是宁，第 2 个是灰 */
+const LORA_SCALE = 0.9;
+let LORA_N = 0;
+/* ---------- 云端模式：接口地址可指向远程 llama-server ---------- */
+let API = '', CLOUD_TOKEN = '', CLOUD_ON = false;
+function apiUrl(p){
+  if(!API) return p;
+  return API.replace(/\/+$/,'') + p;
+}
+function apiHeaders(h){
+  const o = h || {};
+  if(CLOUD_TOKEN) o['Authorization'] = 'Bearer ' + CLOUD_TOKEN;
+  try{ if(o['X-Wish-Persona']===undefined) o['X-Wish-Persona'] = (PERSONA==='hui'?'hui':'ning'); }catch(e){}
+  return o;
+}
+async function loadCloud(){
+  try{
+    const r = await fetch('/wish/cloud',{cache:'no-store'});
+    if(!r.ok) return;
+    const j = await r.json();
+    if(j && j.on && j.url){
+      API = String(j.url); CLOUD_TOKEN = j.token || ''; CLOUD_ON = true;
+      const b = document.getElementById('cloudBadge');
+      if(b){ b.textContent = '云端 · ' + (API.replace(/^https?:\/\//,'').split('/')[0]); b.style.display='inline-block'; }
+      syncUp();   // 刚连上云端：把本地攒着的聊天/记忆补传上去
+      followCloud(true);   // 清单里的地址才是最新的（PC 那边换隧道会同步过来）
+    }
+  }catch(e){}
+}
+/* 隧道地址会变（免费通道到期就换），页面自己跟着清单走，不用重开 App */
+let followingCloud = 0;
+async function followCloud(force){
+  if(!CLOUD_ON || !window.__wishPullMan) return;
+  const now = Date.now();
+  if(!force && now - followingCloud < 120000) return;
+  followingCloud = now;
+  try{
+    const m = await window.__wishPullMan(!!force);
+    if(!m || !m.url) return;
+    if(m.key) CLOUD_TOKEN = m.key;
+    if(m.url.replace(/\/+$/,'') !== API.replace(/\/+$/,'')){
+      API = m.url.replace(/\/+$/,'');
+      const b = document.getElementById('cloudBadge');
+      if(b){ b.textContent = '云端 · ' + (API.replace(/^https?:\/\//,'').split('/')[0]); b.style.display='inline-block'; }
+    }
+  }catch(e){}
+}
+setInterval(function(){ followCloud(false); }, 120000);
+
+/* 首页两张卡下面显示：云端在线 / 仅本地在线（顺带报云端两个模型起没起） */
+function netSet(txt, cloud){
+  ['netNing','netHui'].forEach(function(id){
+    var e = document.getElementById(id);
+    if(!e) return;
+    e.textContent = txt;
+    e.className = 'net' + (cloud ? ' cloud' : '');
+  });
+}
+async function refreshNet(){
+  var mode = 'local', url = '';
+  try{
+    if(window.wishSwitch && wishSwitch.mode){
+      var j = JSON.parse(wishSwitch.mode() || '{}');
+      mode = j.mode || ''; url = j.url || '';
+    }
+  }catch(e){}
+  if(CLOUD_ON && API){ mode = 'cloud'; url = API; }
+  var box = document.getElementById('cloudModels');
+  if(mode !== 'cloud' || !url){
+    netSet('仅本地在线', false);
+    if(box) box.textContent = '云端模型：未连接云端';
+    return;
+  }
+  try{
+    var r = await fetch(url.replace(/\/+$/,'') + '/wish/status', {cache:'no-store', headers:apiHeaders()});
+    if(!r.ok) throw 0;
+    var j = await r.json(); var ms = j.models || {};
+    function one(k){
+      var m = ms[k] || {};
+      return m.state === 'ready' ? '已启动' : (m.state === 'loading' ? '启动中' : '未启动');
+    }
+    netSet('云端在线', true);
+    if(box) box.textContent = '云端模型：宁 ' + one('ning') + ' · 灰 ' + one('hui');
+  }catch(e){
+    netSet('仅本地在线', false);
+    if(box) box.textContent = '云端模型：连不上云端';
+  }
+}
+setTimeout(refreshNet, 800);
+setInterval(refreshNet, 8000);
+async function detectLoras(){
+  try{
+    const r = await fetch(apiUrl('/lora-adapters'),{cache:'no-store',headers:apiHeaders()});
+    const j = await r.json();
+    LORA_N = Array.isArray(j) ? j.length : 0;
+  }catch(e){ LORA_N = 0; }
+}
+async function setLora(idx){
+  // 只有一套 LoRA 时：宁用它，灰就全部关掉（纯提示词版，不串她的口音）
+  const target = (LORA_N >= 2) ? idx : (idx === 0 ? 0 : -1);
+  /* 3B 版 LoRA（rank8/alpha16）在 llama.cpp 里要 0.9 左右才是训练时的力度；再高开始复读 */
+  const sc = Math.max(0.5, Math.min(1.2, LORA_SCALE));
+  const body = [];
+  for(let i=0;i<LORA_N;i++) body.push({id:i, scale:(i===target?sc:0)});
+  if(!body.length) return;
+  try{
+    await fetch(apiUrl('/lora-adapters'),{method:'POST',headers:apiHeaders({'Content-Type':'application/json'}),
+      body:JSON.stringify(body)});
+  }catch(e){}
+}
+
+function ctxHint(){
+  const who = PERSONA==='hui' ? '「灰常喜欢」' : '「'+HER+'」';
+  const extra = PERSONA==='hui'
+    ? '没聊过的细节、别人的私事、外面发生的事，你不知道就回「不知道」，不许瞎编。'
+    : '具体新闻、天气、别人的私事、没聊过的细节，你不知道就回「不知道」，不许瞎编。';
+  return "\n\n【身份】你是"+who+"，对面是他。上文里「对方：」是他说的，「我：」是你自己说的，别弄反，也别冒充他说话。称呼就用「你」，不许叫他「傻子」。他逗你的时候会说你傻傻的，你偶尔可以回他一句「傻傻的」，也可以在他贫的时候叫他「小狗」。\n【不知道就直说】"+extra+"\n【规则】接着上文回答，别自说自话；日常闲聊 1~2 行短句，遇到要解释、要算、要判断的事就说清楚（最多 3 行、60 字以内）；先在心里把道理算明白再开口。直接说内容，不要以「我：」「你：」开头，不加名字前缀，不加引号。";
+}
+
+const chat = document.getElementById('chat');
+const inp  = document.getElementById('in');
+const btn  = document.getElementById('send');
+
+function toast(t){ const el=document.getElementById('toast'); el.textContent=t; el.classList.add('on'); setTimeout(()=>el.classList.remove('on'),1800); }
+
+/* ---------- 激活码：码只存校验值，包里看不到明文 ---------- */
+let CODES = { ning:[], hui:[] };
+const CODE_URL = 'codes.json';
+const TRIES_KEY = 'wish_tries_v1';
+const UNLOCK_KEY = 'wish_unlock_v1';
+const LAST_KEY   = 'wish_last_v1';
+let tries = 0;
+try{ tries = Number(localStorage.getItem(TRIES_KEY)||0) || 0; }catch(e){ tries = 0; }
+
+let UNLOCK = { ning:false, hui:false };
+let LAST = '';
+try{
+  const u = JSON.parse(localStorage.getItem(UNLOCK_KEY)||'{}');
+  UNLOCK = { ning: !!u.ning, hui: !!u.hui };
+  LAST = localStorage.getItem(LAST_KEY) || '';
+}catch(e){ }
+/* App 里还有一份原生存档（清网页数据/换 WebView 都不会丢） */
+try{
+  if(window.wishUnlock && wishUnlock.get){
+    const j = JSON.parse(wishUnlock.get()||'{}');
+    UNLOCK.ning = UNLOCK.ning || !!j.ning;
+    UNLOCK.hui  = UNLOCK.hui  || !!j.hui;
+  }
+}catch(e){}
+function saveUnlock(){
+  try{
+    localStorage.setItem(UNLOCK_KEY, JSON.stringify(UNLOCK));
+    if(LAST) localStorage.setItem(LAST_KEY, LAST);
+  }catch(e){}
+}
+/* 两个人都已解锁：激活码环节整体撤掉，主页只留两个人物选项 */
+UNLOCK.ning = true; UNLOCK.hui = true;
+try{ saveUnlock(); }catch(e){}
+/* 底部「已拥有」按钮状态 + 主页人物卡 */
+function refreshOwn(){
+  const cur = (PERSONA && !document.getElementById('splash').classList.contains('hide')) ? null : PERSONA;
+  [['ning','chipNing'],['hui','chipHui']].forEach(([k,id])=>{
+    const el = document.getElementById(id);
+    const had = UNLOCK[k];
+    el.classList.toggle('on', had && PERSONA===k && !!cur);
+    el.classList.toggle('lock', !had);
+    el.innerHTML = '<img src="'+PERSONAS[k].avatar+'" alt=""><span>'+PERSONAS[k].name+(had?'':' · 未激活')+'</span>';
+  });
+  refreshHome();
+/* 首屏开机动画 */
+try{ playBoot(); }catch(e){}
+
+}
+function refreshHome(){
+  [['ning','cardNing','stNing'],['hui','cardHui','stHui']].forEach(([k,cid,sid])=>{
+    const c=document.getElementById(cid), s=document.getElementById(sid);
+    if(!c||!s) return;
+    c.classList.toggle('on', !!UNLOCK[k]);
+    s.textContent = UNLOCK[k] ? '拥有' : '未解锁';
+  });
+  /* 硬规则：宁和灰都解锁了，「场景」才出现；有一个没解锁就只留两张人物卡 */
+  const sce=document.getElementById('cardScene');
+  if(sce){ const both = !!UNLOCK.ning && !!UNLOCK.hui; sce.style.display = both ? 'flex' : 'none'; }
+}
+/* 点主页的人物卡：直接进 */
+function pickCard(p){ prepPersona(p).then(()=>enterPersona(p)); }
+
+function normCode(s){
+  return String(s||'').trim().toUpperCase().replace(/\s+/g,'').replace(/－/g,'-').replace(/[—–]/g,'-');
+}
+/* SHA-256（纯 JS，不依赖网页安全上下文，用来比对激活码校验值） */
+function sha256Hex(str){
+  function rotr(x,n){ return (x>>>n)|(x<<(32-n)); }
+  const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  const b=[];
+  for(let i=0;i<str.length;i++){
+    let c=str.charCodeAt(i);
+    if(c<0x80) b.push(c);
+    else if(c<0x800){ b.push(0xc0|(c>>6),0x80|(c&63)); }
+    else if(c<0xd800||c>=0xe000){ b.push(0xe0|(c>>12),0x80|((c>>6)&63),0x80|(c&63)); }
+    else { i++; c=0x10000+(((c&0x3ff)<<10)|(str.charCodeAt(i)&0x3ff)); b.push(0xf0|(c>>18),0x80|((c>>12)&63),0x80|((c>>6)&63),0x80|(c&63)); }
+  }
+  const bitLen=b.length*8;
+  b.push(0x80);
+  while(b.length%64!==56) b.push(0);
+  const hi=Math.floor(bitLen/0x100000000), lo=bitLen>>>0;
+  b.push((hi>>>24)&255,(hi>>>16)&255,(hi>>>8)&255,hi&255,(lo>>>24)&255,(lo>>>16)&255,(lo>>>8)&255,lo&255);
+  let h=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const w=new Array(64);
+  for(let off=0; off<b.length; off+=64){
+    for(let i=0;i<16;i++) w[i]=((b[off+i*4]<<24)|(b[off+i*4+1]<<16)|(b[off+i*4+2]<<8)|b[off+i*4+3])>>>0;
+    for(let i=16;i<64;i++){
+      const s0=rotr(w[i-15],7)^rotr(w[i-15],18)^(w[i-15]>>>3);
+      const s1=rotr(w[i-2],17)^rotr(w[i-2],19)^(w[i-2]>>>10);
+      w[i]=(w[i-16]+s0+w[i-7]+s1)>>>0;
+    }
+    let a=h[0],bb=h[1],c2=h[2],d=h[3],e=h[4],f=h[5],g=h[6],hh=h[7];
+    for(let i=0;i<64;i++){
+      const S1=rotr(e,6)^rotr(e,11)^rotr(e,25);
+      const ch=(e&f)^(~e&g);
+      const t1=(hh+S1+ch+K[i]+w[i])>>>0;
+      const S0=rotr(a,2)^rotr(a,13)^rotr(a,22);
+      const maj=(a&bb)^(a&c2)^(bb&c2);
+      const t2=(S0+maj)>>>0;
+      hh=g; g=f; f=e; e=(d+t1)>>>0; d=c2; c2=bb; bb=a; a=(t1+t2)>>>0;
+    }
+    h[0]=(h[0]+a)>>>0; h[1]=(h[1]+bb)>>>0; h[2]=(h[2]+c2)>>>0; h[3]=(h[3]+d)>>>0;
+    h[4]=(h[4]+e)>>>0; h[5]=(h[5]+f)>>>0; h[6]=(h[6]+g)>>>0; h[7]=(h[7]+hh)>>>0;
+  }
+  return h.map(x=>('00000000'+x.toString(16)).slice(-8)).join('');
+}
+function codeMatches(list, code){
+  const dig = sha256Hex(code);
+  return (list||[]).some(c=>{
+    const v = String(c||'');
+    return /^[0-9a-f]{64}$/.test(v) ? (v === dig) : (normCode(v) === code);
+  });
+}
+fetch(CODE_URL,{cache:'no-store'}).then(r=>r.json()).then(j=>{
+  if(j && j.ning && j.hui){ CODES = { ning:j.ning, hui:j.hui }; }
+}).catch(()=>{});
+/* 激活码界面已撤掉，码列表只在后台留着，不影响进入 */
+
+/* ---------- 进入某个聊天 ---------- */
+function enterPersona(p, silent){
+  PERSONA = p; HER = PERSONAS[p].name;
+  try{ localStorage.setItem(PK, p); }catch(e){}
+  document.getElementById('topNick').textContent  = HER;
+  document.getElementById('curPersona').textContent = HER;
+  const av = document.getElementById('topAv');
+  av.innerHTML = '<img src="'+PERSONAS[p].avatar+'" alt="'+HER+'">'; av.className = 'av ' + PERSONAS[p].av;
+  document.getElementById('pNing').classList.toggle('pri', p==='ning');
+  document.getElementById('pHui').classList.toggle('pri', p==='hui');
+
+  logAll = loadLog(p);
+  memLoad(p);
+  hist = logAll.slice(-12).map(m=>({role:m.role,content:m.content}));
+  renderLog();
+  document.getElementById('splash').classList.add('hide');
+  setTimeout(()=>{ document.getElementById('splash').style.display='none'; },460);
+  inp.focus();
+
+  setLora(PERSONAS[p].lora);
+  refreshOwn();
+  return fetch(PERSONAS[p].file,{cache:'no-store'}).then(r=>r.text())
+    .then(t=>{ SYS=t.trim(); if(!silent) toast('已进入「'+HER+'」会话'); warmup(); })
+    .catch(()=>{ SYS='你是'+HER+'，18 岁。'; if(!silent) toast('人物设定载入失败，已使用默认设定'); warmup(); });
+}
+
+/* 预热：以前会在进会话时偷偷 prefill 一次人设，但它和真正的第一句抢同一个推理槽，
+   慢机器上等于把首句往后拖几十秒，所以现在直接关掉，让首句自己走。 */
+let warmed=false;
+function warmup(){ warmed=true; }
+
+/* 回到主页（换人不用再输码，点卡片就行） */
+function backToPick(msg){
+  const sp = document.getElementById('splash');
+  sp.style.display='flex';
+  requestAnimationFrame(()=>sp.classList.remove('hide'));
+  const who = document.getElementById('homeSub');
+  if(who) who.textContent = msg || '选择会话';
+  refreshHome();
+}
+
+
+/* ---------- 激活后按需下载人物模型 ---------- */
+function prepPersona(p){
+  return fetch('/wish/status',{cache:'no-store'})
+    .then(r=> r.ok ? r.json() : {stage:'ready'})
+    .catch(()=>({stage:'ready'}))
+    .then(s=>{
+      if(!s || !s.stage || s.stage==='ready') return Promise.resolve();
+      const who=document.getElementById('homeSub');
+      return fetch('/wish/prepare',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({persona:p})})
+        .then(()=> new Promise(resolve=>{
+          const tick=()=>{
+            fetch('/wish/status',{cache:'no-store'}).then(r=>r.json()).then(j=>{
+              if(j.detail) who.textContent = j.detail + (j.permille ? ' · '+Math.round(j.permille/10)+'%' : '');
+              if(j.stage==='ready' || j.stage==='startup'){ resolve(); return; }
+              if(j.stage==='error'){ who.textContent='下载失败：'+j.detail; resolve(); return; }
+              setTimeout(tick,900);
+            }).catch(()=>setTimeout(tick,900));
+          };
+          tick();
+        }));
+    });
+}
+
+/* 激活码已停用：两个人默认都拥有，不再走校验 */
+
+fetch('active.txt',{cache:'no-store'}).then(r=>r.text()).then(t=>{document.getElementById('packTag').textContent='· '+t.trim()}).catch(()=>{});
+
+/* ---------- 运行形态 ----------
+   mode.txt: desktop = 电脑端（本机算，不暴露服务器配置、不显示手机档位）
+             mirror  = 镜像手机端（只投影，全部算力在电脑，不进本地档位/下载中心）
+             缺省    = 正常手机端                                           */
+let MODE = 'phone';
+function applyMode(){
+  const st = document.getElementById('st');
+  const badge = document.getElementById('cloudBadge');
+  const hide = (id)=>{ const e=document.getElementById(id); if(e) e.style.display='none'; };
+  if(MODE==='desktop'){
+    hide('cardCloud'); hide('cardPack'); hide('btnDlEntry');
+    if(st) st.textContent = '本机算 · 3B';
+    if(badge){ badge.textContent='本机'; badge.style.display='inline-block';
+      badge.style.background='#1c2f22'; badge.style.color='#79dc9d'; }
+  }else if(MODE==='mirror'){
+    hide('cardPack'); hide('btnDlEntry');
+    const cc=document.getElementById('cardCloud');
+    if(cc){
+      cc.querySelectorAll('input,button').forEach(e=>e.setAttribute('disabled','disabled'));
+      const k=cc.querySelector('.k'); if(k) k.textContent='镜像（只投影，算力在电脑上）';
+    }
+    if(st) st.textContent = '投影 · 云端运算';
+    if(badge){ badge.textContent='镜像'; badge.style.display='inline-block'; }
+  }else if(MODE==='ui'){
+    hide('cardCloud'); hide('cardPack'); hide('btnDlEntry');
+    if(st) st.textContent = '界面预览 · 不连模型';
+    if(badge){ badge.textContent='UI'; badge.style.display='inline-block';
+      badge.style.background='#33283f'; badge.style.color='#c9a6ff'; }
+    const sc=document.createElement('script'); sc.src='ui-preview.js'; document.body.appendChild(sc);
+  }
+}
+function loadMode(){
+  return fetch('mode.txt',{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
+    const m=(t||'').trim().toLowerCase();
+    if(m==='desktop'||m==='mirror'||m==='ui') MODE=m;
+  }).catch(()=>{});
+}
+loadMode().then(()=>loadCloud()).then(()=>{ applyMode(); return detectLoras(); });
+
+fetch('version.json',{cache:'no-store'}).then(r=>r.json()).then(v=>{
+  VER=v;
+  document.getElementById('curVer').textContent='v'+v.version;
+  document.getElementById('splashVer').textContent='v'+v.version;
+  renderPacks();
+  // 直接 hash 打开下载中心（便于一键进下载页）
+  try{ if(location.hash==='#dl') setTimeout(openDlSheet, 200); }catch(e){}
+  // 网页版本和 App 内核版本对不上 = files 里那份旧网页没被覆盖，专门提示一下
+  try{
+    if(window.wishUpdate && wishUpdate.info){
+      const info=String(wishUpdate.info()||'');
+      const nv=info.split(' / ')[0];
+      const nt=document.getElementById('nativeVer');
+      if(nt) nt.textContent='App 内核 v'+nv+(nv&&nv!==v.version?'（网页文件版本较旧，重启后自动刷新）':'');
+    }
+  }catch(e){}
+}).catch(()=>{});
+
+const btnRestart=document.getElementById('btnRestart');
+if(btnRestart) btnRestart.onclick=()=>{
+  if(window.wishUpdate && wishUpdate.restart){ toast('正在重启并刷新界面…'); try{ wishUpdate.restart(); }catch(e){} }
+  else toast('该操作仅支持移动端客户端');
+};
+
+// 账号：进来就记住，设置里能看到是谁、也能退出
+(function(){
+  function acct(){ try{ return JSON.parse(localStorage.getItem('wish.acct')||'null') }catch(e){ return null } }
+  function refresh(){
+    const l=acct(), n=document.getElementById('acctName'), s=document.getElementById('acctState');
+    if(n) n.textContent=(l&&l.user)?l.user:'—';
+    if(s) s.textContent = !l||!l.user ? '未登录'
+      : (l.synced ? '已同步至后台 · 更换设备后输入同名账号密码即可登录' : '仅保存在本机，请点击下方按钮同步至后台');
+  }
+  refresh();
+  function base(){
+    try{ const a=localStorage.getItem('wish.api'); if(a) return a; }catch(e){}
+    if(/^http/i.test(location.protocol)) return 'http://'+location.hostname+':8099';
+    return '';
+  }
+  function upload(){
+    const l=acct(); if(!l||!l.user||!l.pass){ toast('请先登录账号'); return; }
+    const b=base(); if(!b){ toast('未获取到后台地址，请稍后重试'); return; }
+    fetch(b+'/api/register',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({user:l.user,pass:l.pass,ver:(window.WISH_VER||'1.9.53')})})
+      .then(r=>r.json()).then(j=>{
+        if(!j.ok){ toast(j.msg||'后台未接受该请求'); return; }
+        l.synced=1; l.token=j.token||l.token||''; try{ localStorage.setItem('wish.acct',JSON.stringify(l)); }catch(e){}
+        refresh(); toast('账号已同步至后台');
+      }).catch(()=>toast('无法连接后台，请稍后重试'));
+  }
+  const syncBtn=document.getElementById('btnSyncAcct');
+  if(syncBtn) syncBtn.onclick=upload;
+  wishEvery('acct', 3000, refresh);
+  const out=document.getElementById('btnLogout');
+  if(out) out.onclick=()=>{
+    try{ localStorage.removeItem('wish.acct'); }catch(e){}
+    refresh();
+    const a=document.getElementById('auth'); if(a) a.classList.add('on');
+    toast('已退出登录，请重新登录');
+  };
+})();
+
+// 云端模式表单
+function fillCloudForm(){
+  try{
+    const rm=document.getElementById('runMode');
+    if(window.wishCloud && wishCloud.info){
+      const j=JSON.parse(wishCloud.info()||'{}');
+      document.getElementById('cloudUrl').value=j.url||'';
+      document.getElementById('cloudToken').value=j.token||'';
+      document.getElementById('cloudOn').checked=!!j.on;
+      if(rm) rm.textContent = j.on ? '当前：云端（本地模型已全部停用）' : '当前：本地（云端未连接，数据先存本机）';
+    }else{
+      if(rm) rm.textContent = '当前：网页版（跟随后台）';
+    }
+  }catch(e){}
+}
+fillCloudForm();
+const btnCloudSave=document.getElementById('btnCloudSave');
+if(btnCloudSave) btnCloudSave.onclick=()=>{
+  if(!(window.wishCloud && wishCloud.save)){ toast('云端模式仅支持在移动端客户端设置'); return; }
+  const url=document.getElementById('cloudUrl').value.trim();
+  const on=document.getElementById('cloudOn').checked;
+  if(on && !/^https?:\/\//.test(url)){ toast('地址需以 http:// 或 https:// 开头'); return; }
+  toast(on?'已启用云端模式，正在重启客户端…':'已切回本地模式，正在重启客户端…');
+  try{ wishCloud.save(on?'1':'0', url, document.getElementById('cloudToken').value.trim()); }catch(e){ toast('保存失败'); }
+};
+// 退出云端模式：断开云端，自动进入离线模式
+const btnCloudExit=document.getElementById('btnCloudExit');
+if(btnCloudExit) btnCloudExit.onclick=()=>{
+  if(!cloudMode()){ toast('当前已是离线模式，无需退出'); return; }
+  const url=(document.getElementById('cloudUrl').value||'').trim();
+  const tk=(document.getElementById('cloudToken').value||'').trim();
+  const cb=document.getElementById('cloudOn'); if(cb) cb.checked=false;
+  toast('已退出云端模式，正在进入离线模式…');
+  if(window.wishCloud && wishCloud.save){
+    try{ wishCloud.save('0', url, tk); return; }catch(e){}
+  }
+  // 网页 / 桌面端：直接断开云端，转为离线
+  try{ CLOUD_ON=false; API=''; CLOUD_TOKEN=''; }catch(e){}
+  const badge=document.getElementById('cloudBadge'); if(badge) badge.style.display='none';
+  const rm=document.getElementById('runMode'); if(rm) rm.textContent='当前：离线（本机模型，不连云端）';
+  try{ renderPacks(); renderDlPacks(); renderDlData(); }catch(e){}
+  setTimeout(()=>{ try{ toast('已切换至离线模式'); }catch(e){} },500);
+};
+
+function cloudMode(){
+  try{
+    if(window.wishSwitch && wishSwitch.mode){
+      const m = JSON.parse(wishSwitch.mode()||'{}');
+      return m.mode === 'cloud';
+    }
+  }catch(e){}
+  return !!CLOUD_ON;
+}
+/* 在线那一行：联网时排在 1G 前面，点它就回到电脑那台服务器 */
+function onlineRow(scope){
+  const online = cloudMode();
+  const d = document.createElement('div'); d.className = 'pack';
+  const info = document.createElement('div');
+  info.innerHTML = '<div class="nm">在线 <span class="tag">云端运算</span></div>'
+    + '<div class="sz">全部运算在电脑上跑（自动取电脑能带动的最高档），手机只当屏幕，不占内存不发热</div>';
+  d.appendChild(info);
+  const b = document.createElement('button');
+  b.className = 'btn' + (online ? '' : ' pri');
+  b.textContent = online ? '使用中' : (scope === 'dl' ? '切到在线' : '切到在线');
+  b.disabled = online;
+  b.onclick = () => {
+    if(online){ return; }
+    if(!(window.wishSwitch && (wishSwitch.online || wishSwitch.restart))){
+      toast('在线模式仅支持在移动端客户端切换'); return;
+    }
+    toast('正在切换至在线模式并连接电脑…');
+    try{
+      if(wishSwitch.online) wishSwitch.online();
+      else wishSwitch.restart();
+    }catch(e){ toast('切换失败'); }
+  };
+  d.appendChild(b);
+  return d;
+}
+
+function renderPacks(){
+  const box=document.getElementById('packList');
+  if(!box) return;
+  box.innerHTML='';
+  if(cloudMode()){
+    // 云端运行时本地模型必须全部停用，避免两套模型同时吃内存
+    const cp0=document.getElementById('curPack'); if(cp0) cp0.textContent='在线（云端运算）';
+    box.innerHTML='<div class="v" style="color:#8B86A0;font-size:12px">云端模式已占用全部算力，本地模型全部停用；要用本地模型，先在下面取消勾选「启用云端」。</div>';
+    return;
+  }
+  let cur='';
+  try{ if(window.wishPack && wishPack.current) cur=wishPack.current(); }catch(e){}
+  const list=VER.packs||[];
+  const found=list.filter(p=>p.id===cur)[0];
+  const cp=document.getElementById('curPack');
+  if(cp) cp.textContent = cloudMode() ? '在线（云端运算）' : (found?found.name:(cur?('# 桌面端 / '+cur):'—'));
+  if(CLOUD_ON) box.appendChild(onlineRow('settings'));
+  list.forEach(p=>{
+    const d=document.createElement('div'); d.className='pack';
+    const info=document.createElement('div');
+    info.innerHTML='<div class="nm">'+p.name+(p.tag?'<span class="tag">'+p.tag+'</span>':'')+(CLOUD_ON?'<span class="tag">断网备用</span>':'')+'</div><div class="sz">'+(p.desc||'')+' · '+(p.size||'')+(p.ram?' · '+p.ram:'')+'</div>';
+    d.appendChild(info);
+    const b=document.createElement('button');
+    b.className='btn'+(p.id===cur?'':' pri');
+    b.textContent=p.id===cur?'使用中':'切换';
+    if(p.id===cur) b.disabled=true;
+    b.onclick=()=>{
+      if(!(window.wishPack&&wishPack.switchTo)){ toast('该档位仅支持在移动端客户端切换'); return; }
+      toast('开始下载 '+p.name+'（'+(p.size||'')+'），请保持屏幕常亮');
+      try{ wishPack.switchTo(p.id); }catch(e){ toast('切换失败'); }
+    };
+    d.appendChild(b);
+    box.appendChild(d);
+  });
+}
+
+/* ---------- 下载中心 ---------- */
+function openDlSheet(){
+  renderDlPacks(); renderDlData();
+  const s=document.getElementById('sheet'); if(!s) return;
+  s.classList.add('on');
+  setTimeout(()=>{ const c=document.getElementById('cardDlPacks'); if(c){ try{ c.scrollIntoView({block:'start'}); }catch(e){} } }, 260);
+}
+function closeDlSheet(){ const s=document.getElementById('sheet'); if(s) s.classList.remove('on'); }
+/* 记下已经下到手机上的档位，下载中心里这些按钮显示「载入」而不是「下载」 */
+function packsHave(){
+  let s=[]; try{ s=JSON.parse(localStorage.getItem('wish_packs_have')||'[]')||[]; }catch(e){ s=[]; }
+  let cur=''; try{ if(window.wishPack&&wishPack.current) cur=wishPack.current(); }catch(e){}
+  if(cur && s.indexOf(cur)<0) s.push(cur);
+  return s;
+}
+function markPackHave(id){ try{ const s=packsHave(); if(s.indexOf(id)<0){ s.push(id); localStorage.setItem('wish_packs_have',JSON.stringify(s)); } }catch(e){} }
+
+let dlPick='';
+function packRd(){ const r=document.createElement('div'); r.className='rd'; return r; }
+function startPackDownload(pk, cur){
+  if(!pk) return;
+  if(!(window.wishPack&&wishPack.switchTo)){ toast('该操作仅支持在移动端客户端执行'); return; }
+  if(pk.id===cur){ toast('该档位已在使用'); return; }
+  toast('开始下载 '+pk.name+'（'+(pk.size||'')+'），请保持屏幕常亮');
+  progSet('dlProg', -1, '正在下载 '+pk.name);
+  try{ wishPack.switchTo(pk.id); markPackHave(pk.id); }
+  catch(e){ toast('下载失败'); progHide('dlProg'); return; }
+  let n=0;
+  const t=setInterval(()=>{
+    n++; try{ renderDlPacks(); }catch(e){}
+    if(packsHave().indexOf(pk.id)>=0){ clearInterval(t); progSet('dlProg',100,'下载完成'); setTimeout(()=>progHide('dlProg'),1800); }
+    if(n>40) clearInterval(t);
+  },1500);
+}
+function renderDlPacks(){
+  const box=document.getElementById('dlPackList'); if(!box) return;
+  box.innerHTML='';
+  const go=document.getElementById('dlGo');
+  if(modeIsCloud()){
+    const cp0=document.getElementById('dlCurPack'); if(cp0) cp0.textContent='在线（云端运算）';
+    box.innerHTML='<div class="v" style="color:#8B86A0;font-size:12px">云端模式：本地档位下载/载入已停用，回本地模式再下。</div>';
+    if(go){ go.disabled=true; go.textContent='云端模式不可下载'; }
+    return;
+  }
+  let cur=''; try{ if(window.wishPack&&wishPack.current) cur=wishPack.current(); }catch(e){}
+  const have=packsHave();
+  const cp=document.getElementById('dlCurPack'); if(cp) cp.textContent = cloudMode() ? '在线（云端运算）' : (cur || '—');
+  if(CLOUD_ON) box.appendChild(onlineRow('dl'));
+  const list=VER.packs||[];
+  if(!dlPick){ try{ dlPick=localStorage.getItem('wish_dl_pick')||''; }catch(e){} }
+  if(!dlPick || !list.some(p=>p.id===dlPick)){
+    const first=list.filter(p=>p.id!==cur && have.indexOf(p.id)<0)[0] || list[0];
+    dlPick = first ? first.id : '';
+  }
+  list.forEach(p=>{
+    const got = p.id===cur || have.indexOf(p.id)>=0;
+    const d=document.createElement('div');
+    d.className='pack'+(p.id===dlPick?' sel':'');
+    d.onclick=()=>{ dlPick=p.id; try{ localStorage.setItem('wish_dl_pick',p.id); }catch(e){} renderDlPacks(); };
+    d.appendChild(packRd());
+    const info=document.createElement('div');
+    const st = p.id===cur ? '使用中' : (got ? '已下载' : '未下载');
+    info.innerHTML='<div class="nm">'+p.name+(p.tag?'<span class="tag">'+p.tag+'</span>':'')+(CLOUD_ON?'<span class="tag">断网备用</span>':'')+'</div><div class="sz">'+(p.desc||'')+' · '+(p.size||'')+(p.ram?' · '+p.ram:'')+' · '+st+'</div>';
+    d.appendChild(info);
+    box.appendChild(d);
+  });
+  const pk=list.filter(p=>p.id===dlPick)[0];
+  if(go){
+    go.disabled = !pk || pk.id===cur;
+    go.textContent = !pk ? '请选择档位' : (pk.id===cur ? '该档位正在使用' : '下载所选：'+pk.name+(pk.size?' · '+pk.size:''));
+    go.onclick=()=>startPackDownload(pk, cur);
+  }
+}
+
+function renderDlData(){
+  const box=document.getElementById('dlDataList'); if(!box) return;
+  let st={}; try{ st=JSON.parse((window.wishData&&wishData.info&&wishData.info())||'{}'); }catch(e){}
+  box.innerHTML='';
+  ['ning','hui'].forEach(k=>{
+    const d=document.createElement('div'); d.className='pack';
+    const info=document.createElement('div');
+    const got=!!st[k];
+    info.innerHTML='<div class="nm">'+PERSONAS[k].name+' 人物数据</div><div class="sz">'+(got?'已下载到手机':'未下载')+(UNLOCK[k]?'':' · 需要先解锁')+'</div>';
+    d.appendChild(info);
+    const b=document.createElement('button');
+    b.className='btn'+(got?'':' pri');
+    b.textContent=UNLOCK[k]?(got?'载入':'下载'):'未解锁';
+    b.disabled=!UNLOCK[k];
+    b.onclick=()=>{
+      if(got && window.wishData && (wishData.load||wishData.use)){
+        toast('载入 '+PERSONAS[k].name+' 的人物数据');
+        try{ (wishData.load||wishData.use)(k); }catch(e){ toast('载入失败'); }
+        setTimeout(()=>{ try{ renderDlData(); }catch(e){} },800);
+        return;
+      }
+      if(!(window.wishData&&wishData.download)){ toast('该操作仅支持在移动端客户端执行'); return; }
+      toast('开始下载 '+PERSONAS[k].name+' 的人物数据…');
+      progSet('dlDataProg', -1, '正在下载 '+PERSONAS[k].name+' 的人物数据');
+      try{ wishData.download(k); }catch(e){ toast('下载失败'); progHide('dlDataProg'); return; }
+      let n=0;
+      const t=setInterval(()=>{
+        n++; try{ renderDlData(); }catch(e){}
+        let st2={}; try{ st2=JSON.parse((window.wishData&&wishData.info&&wishData.info())||'{}'); }catch(e){}
+        if(st2[k]){ clearInterval(t); progSet('dlDataProg',100,'下载完成'); setTimeout(()=>progHide('dlDataProg'),1800); }
+        if(n>40) clearInterval(t);
+      },1500);
+    };
+    d.appendChild(b); box.appendChild(d);
+  });
+}
+const btnDlEntry=document.getElementById('btnDlEntry');
+if(btnDlEntry) btnDlEntry.onclick=openDlSheet;
+const btnDlClose=document.getElementById('btnDlClose');
+if(btnDlClose) btnDlClose.onclick=closeDlSheet;
+const cardNing=document.getElementById('cardNing');
+if(cardNing) cardNing.onclick=()=>pickCard('ning');
+const cardHui=document.getElementById('cardHui');
+if(cardHui) cardHui.onclick=()=>pickCard('hui');
+refreshHome();
+
+/* 启动顺序：黑屏 → lh 显现 → 右下角白色晕染 → 白色溶解出主界面 + 紫色闪环 */
+let connTimer=null;
+function connSet(p){
+  const arc=document.getElementById('connArc'), pc=document.getElementById('connPc');
+  if(arc) arc.style.setProperty('--deg',(p*3.6).toFixed(2)+'deg');
+  if(pc) pc.textContent=Math.max(0,Math.min(100,Math.round(p)))+'%';
+}
+function logoPhase(){
+  const sp=document.getElementById('splash'); if(!sp) return;
+  sp.classList.remove('boot','b2','b3','b4','home');
+  // 强制回流，保证同一页面重复播放也能从头走一遍
+  void sp.offsetWidth;
+  const nmEl=sp.querySelector('.nm');
+  if(nmEl){ nmEl.style.animation='none'; void nmEl.offsetWidth; nmEl.style.animation=''; }
+  const shEl=sp.querySelector('.cov .shine');
+  if(shEl){ shEl.style.animation='none'; void shEl.offsetWidth; shEl.style.animation=''; }
+  sp.classList.add('boot');
+  setTimeout(()=>sp.classList.add('b2'),140);
+  setTimeout(()=>sp.classList.add('b3'),820);
+  setTimeout(()=>sp.classList.add('b4'),1220);
+  setTimeout(()=>{ sp.classList.remove('boot','b2','b3','b4'); sp.classList.add('home'); },2100);
+}
+function connEnd(){
+  cancelAnimationFrame(connTimer); connTimer=null;
+  const conn=document.getElementById('connOv'), sp=document.getElementById('splash');
+  // 先把圆环整体淡出成纯黑，再让主页内容升起，避免环和封面叠在一起
+  if(conn) conn.classList.add('out');
+  setTimeout(()=>{
+    if(sp){
+      sp.classList.remove('boot','b2','b3','b4','pre','bcs');
+      sp.classList.add('home','reveal');
+      setTimeout(()=>sp.classList.remove('reveal'),1050);
+    }
+    if(conn) conn.classList.remove('on','out');
+  },360);
+}
+function startConn(){
+  const conn=document.getElementById('connOv');
+  if(!conn){ connEnd(); return; }
+  cancelAnimationFrame(connTimer);
+  conn.classList.remove('out');
+  connSet(0);
+  // 先让纯黑停一拍，再淡入圆环，避免一上来就闪
+  requestAnimationFrame(()=>{
+    requestAnimationFrame(()=>{
+      conn.classList.add('on');
+      const t0=performance.now();
+      let shown=0;
+      const dur=3200;
+      const step=(now)=>{
+        const k=Math.min(1,(now-t0)/dur);
+        const e=1-Math.pow(1-k,3);          // easeOutCubic
+        const target=100*e;
+        shown += (target-shown)*0.18;        // 再插值一层，收尾不顿
+        if(k>=1) shown=100;
+        connSet(shown);
+        if(k<1) connTimer=requestAnimationFrame(step);
+        else { connTimer=null; setTimeout(connEnd,340); }
+      };
+      connTimer=requestAnimationFrame(step);
+    });
+  });
+}
+function playBoot(){
+  const sp=document.getElementById('splash'); if(!sp) return;
+  const wasHome=sp.classList.contains('home');
+  cancelAnimationFrame(connTimer); connTimer=null;
+  const conn=document.getElementById('connOv');
+  sp.classList.remove('boot','b2','b3','b4','home','reveal');
+  // 已启动过（预览里切回主页）：只重放开场动画，保留原来的封面转场
+  if(wasHome){ if(conn) conn.classList.remove('on','out'); logoPhase(); return; }
+  // 首次启动：纯黑 → 背景色与整版 lh 渐显 → 连接环淡入 → 连上后主页分段渐入
+  sp.classList.add('pre');
+  if(conn) conn.classList.remove('on','out');
+  const bc=document.getElementById('bootCov');
+  if(bc) bc.classList.remove('in','out','on');
+  setTimeout(()=>{
+    sp.classList.remove('pre');
+    sp.classList.add('bcs');
+    if(bc) bc.classList.add('in','on');
+  },300);
+  setTimeout(()=>{
+    if(bc){ bc.classList.remove('in','on'); bc.classList.add('out'); }
+  },1500);
+  setTimeout(()=>{ startConn(); },1980);
+}
+window.playBoot = playBoot;
+document.getElementById('btnLocal').onclick=()=>{ connEnd(); try{ toast('已切换至本地模式'); }catch(e){} };
+let _histBatch=false;
+function bubble(role, text, host){
+  const box = host || chat;
+  const row=document.createElement('div'); row.className='row'+(role==='user'?' me':'');
+  const bib=document.createElement('div'); bib.className='bib';
+  if(role==='user'){ bib.innerHTML='<div class="me">我</div>'; }
+  else { bib.innerHTML = '<img src="'+PERSONAS[PERSONA].avatar+'" alt="'+HER+'">'; bib.className = 'bib ' + PERSONAS[PERSONA].av; }
+  const b=document.createElement('div'); b.className='bub '+(role==='user'?'me':'her');
+  b.textContent=text;
+  row.appendChild(bib); row.appendChild(b); box.appendChild(row);
+  if(box===chat && !_histBatch) chat.scrollTop=chat.scrollHeight;
+  return b;
+}
+
+let _histSeq=0;
+function emitMsg(m, host){
+  if(m.role==='user'){ bubble('user', m.content, host); return; }
+  const units=splitSentences(m.content);
+  if(units.length) units.forEach(u=>bubble('assistant',u,host));
+  else bubble('assistant', m.content, host);
+}
+/* 首屏只铺最近 12 条消息，更早的在空闲帧一次性前置插入 */
+function fillHistory(rest){
+  if(!rest || !rest.length) return;
+  const seq=++_histSeq;
+  const idle = window.requestIdleCallback || function(f){ return setTimeout(f, 250); };
+  idle(function(){
+    if(seq!==_histSeq) return;
+    const nearBottom = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 60;
+    const oldH=chat.scrollHeight, oldT=chat.scrollTop;
+    const frag=document.createDocumentFragment();
+    _histBatch=true;
+    rest.forEach(m=>emitMsg(m, frag));
+    _histBatch=false;
+    chat.insertBefore(frag, chat.firstChild);
+    chat.scrollTop = nearBottom ? chat.scrollHeight : oldT + (chat.scrollHeight - oldH);
+  });
+}
+function renderLog(){
+  _histSeq++;
+  const total=logAll.length;
+  const tail=Math.min(total, 12);
+  chat.innerHTML='';
+  _histBatch=true;
+  for(let i=total-tail; i<total; i++) emitMsg(logAll[i], chat);
+  _histBatch=false;
+  chat.scrollTop=chat.scrollHeight;
+  if(tail<total) fillHistory(logAll.slice(0, total-tail));
+}
+
+let fullText='', typeErr=false, thinkEl=null;
+
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+function charLen(s){ return Array.from(s).length; }
+
+/* 流式上屏：文字边生成边显示，末尾带一个光标 */
+function paintStream(el, txt, done){
+  if(!el) return;
+  el.textContent = txt;
+  if(!done){ const c=document.createElement('span'); c.className='cur'; c.textContent='▌'; el.appendChild(c); }
+  chat.scrollTop = chat.scrollHeight;
+}
+/* rAF 合批：token 只更新缓冲区，每帧最多写一次 DOM */
+let _spEl=null,_spTxt='',_spRaf=0;
+function queueStreamPaint(el, txt, done){
+  if(!el) return;
+  if(done){
+    if(_spRaf){ cancelAnimationFrame(_spRaf); _spRaf=0; }
+    paintStream(el, txt, true);
+    return;
+  }
+  _spEl=el; _spTxt=txt;
+  if(_spRaf) return;
+  _spRaf=requestAnimationFrame(function(){ _spRaf=0; paintStream(_spEl,_spTxt,false); });
+}
+
+function splitSentences(t){
+  const out=[];
+  for(const rawLine of t.replace(/\r/g,'').split('\n')){
+    const line=rawLine.trim();
+    if(!line) continue;
+    const parts=line.match(/[^。！？!?…~]+[。！？!?…~]*/g)||[line];
+    for(const p of parts){ const s=p.trim(); if(s) out.push(s); }
+  }
+  return out;
+}
+
+/* 每个意思各 100 句话池 */
+function comb(opens, tails){
+  const out=[], seen={};
+  for(const o of opens) for(const t of tails){
+    const s=t ? o+'\n'+t : o;
+    if(!seen[s]){ seen[s]=1; out.push(s); }
+  }
+  return out;
+}
+const rnd = a => a[Math.floor(Math.random()*a.length)];
+
+const TAIL_NAME=['','你又不是没给我备注','这都能忘','记牢了','你不是知道吗','又问一遍','行吧','嗯','问这个干嘛','真忘了？'];
+function mePool(){
+  const n=HER;
+  return comb(['我叫'+n+'啊','我叫'+n,n+'啊','我'+n,'名字啊，'+n,'我，'+n,n+'，记住了','叫我'+n,'我叫我'+n,n+'呗'], TAIL_NAME);
+}
+function youPool(){
+  /* 他问“我叫什么”：对面是灰（宁在说话）或宁（灰在说话），不再叫傻子 */
+  const o = PERSONA==='hui' ? HER : '灰';
+  const base = comb(['你叫'+o+'啊','你叫'+o,o+'啊','名字啊，'+o,'你，'+o,o+'，记住了','叫我起的？你叫'+o,o+'呗'], TAIL_NAME);
+  if(PERSONA!=='hui') base.push(...comb(['小狗啊','你叫小狗','小狗，记好了','你，小狗'], ['','还问我','问这个干嘛','真忘了？']));
+  return base;
+}
+const POOL_AGE=comb(['我18啊','我18','18了','十八','我十八','刚满18','18，高三','我啊，18','十八岁','18岁'],
+  ['高三，走单招','走单招呢','高三了','单招','还没毕业','你呢','快高考了','忙着单招','别问成绩','反正成年了']);
+const POOL_NOODLE=comb(['我不吃面食啊','我不吃这个','面食我不碰','这个我不吃','我吃不下面','别给我点面','面我不行','我不爱吃面','面食免了','这个真不吃'],
+  ['你又忘了','换米饭我就吃','点之前问一声','记一下行不行','我不吃这个','来点米饭吧','你自己吃','真是的','怎么又忘','服了']);
+const POOL_POLLEN=comb(['别提花','花我不行','别送我花','花就算了','一闻花就打喷嚏','我花粉过敏','别买花','离花远点','花我碰不了','送我别的吧'],
+  ['我花粉过敏','一闻就打喷嚏','眼睛还痒','鼻子堵一天','真受不了','你记着点','别浪费钱','换成吃的','我打喷嚏给你看','省省吧']);
+const POOL_TIRED=comb(['怎么这么晚','几点了还熬','别熬了','这么晚了','你还改呢','赶紧歇着','又熬夜','明儿再说','先放一放','别硬撑'],
+  ['先歇会儿','明天再弄也行','早点睡','喝口水','别熬了','我陪你说会儿','躺着去','别弄了','歇一歇','身体要紧']);
+const POOL_MUSHY=comb(['打住','行了行了','停','别来了','又来','别弄这一套','差不多得了','收','别肉麻','这词免了'],
+  ['别肉麻','说点别的','鸡皮疙瘩','别来这套','这话听腻了','换个话题','你先缓缓','没完了是吧','正常说话','别腻']);
+const POOL_ROAST=comb(['你是畜生吧','动物来的吧','神人','你这对吗','谁信啊','真服了你了','你这脑子','行吧你赢了','离谱','可以的'],
+  ['','还问我','笑死','没救了','我服','自己想想','别丢人了','就这样吧','真行','你赢了']);
+/* 感情话题：越问越没耐心，句子越来越短，最后只剩一个字 */
+const BOND_TIERS=[
+ ['朋友就是朋友，别的我真没想过','这个啊，说不好，你别往那边想','我们啊，就是朋友，说清楚了啊','就朋友关系，我没别的想法','朋友，还能是什么，别多想','这个真不好讲，换个话题吧','我们两个啊，朋友，就这样','别问这个了，我真没想那些','朋友就是朋友，你想多了','这些我没打算聊，说点别的'],
+ ['朋友啊，还能是什么','就是朋友，别的我没想','这个不好说，换个话题','我们就是朋友，别多想','朋友关系，说清楚了啊','这些我真没想法','别往那边想，行不行','朋友，就这样，挺好','没什么可说的，朋友','这个啊，过去的事了','别问了，我不太想聊','就朋友，你别急着问','没什么想法，真的','朋友而已，别想多','说点别的吧，没意思'],
+ ['朋友，就这样','就是朋友啊','别想那些','没什么想法','这个不好说','换个话题吧','朋友，别多想','真没想那些','过去就过去了','别问这个','我不太想聊','朋友而已','就朋友关系','没什么好说的','你别往那边想','说点别的','这个真没有','算了吧','别纠结这个','朋友，行了吧'],
+ ['就朋友','还能是什么','别多想','没那些事','不好说','换个话题','别问了','没什么','就那样','别想多','真没有','算了','过去的事','不想聊','朋友而已','你别急','说别的','没想法','就这样','行了'],
+ ['朋友啊','就朋友','别多想','不知道','没想过','别问了','换话题','不想说','算了','随你','朋友','就那样','没意思','别扯了','行了啊'],
+ ['哦','嗯','好','啊','行','算了','别问','嗯…','好哦','哦。'],
+ ['哦','嗯','好','啊','呃','唉','行','噢','嗯','哦']
+];
+let bondDepth=0;
+function bondReply(){
+  const t=Math.min(BOND_TIERS.length-1, Math.floor(bondDepth/15));
+  bondDepth++;
+  return rnd(BOND_TIERS[t]);
+}
+
+/* 语气词约束：一句最多一个 */
+const AHA=['哎呦呵','哎哟呵','哎呦','哎哟','啊哈','什么鬼','好家伙','我勒个豆','耶咦','欧吼','啧啧啧','哦豁','哦哟','咦'];
+const AHA_RE=new RegExp(AHA.join('|'),'g');
+/* 去掉句首自报家门的「我：」「你：」这类前缀（模型常把上下文格式照抄出来） */
+const SPEAKER_LABEL = '(?:我|你|他|她|对方|傻子|宁|灰|助手|AI|用户|小洋葱|阿宁)';
+const SPEAKER_RE = new RegExp('^[*_【\\[（(]*\\s*(?:' + SPEAKER_LABEL + '\\s*)+[*_】\\]）)]*\\s*[：:]\\s*[*_]*\\s*');
+function stripSpeaker(t){
+  let s = String(t||'');
+  for(let i=0;i<4;i++){
+    const m = s.match(SPEAKER_RE);
+    if(!m) break;
+    s = s.slice(m[0].length);
+  }
+  return s;
+}
+
+function oneEach(t){
+  let kept=false; const out=[];
+  for(const raw of String(t||'').split('\n')){
+    const t0 = stripSpeaker(raw).trim();
+    if(!t0) continue;
+    if(/^[哈嘿嘻哦噢啊嗯]{2,}[！!。.\s]*$/.test(t0)) continue;
+    let line=t0.replace(AHA_RE, w=>{
+      if(!kept){ kept=true; return w; }
+      return '';
+    });
+    line=line.replace(/(哦|噢|啊|嗯)[哦噢啊嗯]+/g,'$1');
+    line=line.replace(/哈{2,}|嘿{2,}|嘻{2,}/g,'');
+    line=line.replace(/[，,、]{2,}/g,'，').replace(/^[，,、\s]+/,'').replace(/[，,、\s]+$/,'').trim();
+    if(line) out.push(line);
+  }
+  if(out.length>1){
+    const fill=/^[哦嗯好噢啊呃唉行]$/;
+    const keep=out.filter(l=>!fill.test(l));
+    if(keep.length) out.length=0, out.push(...keep);
+  }
+  /* 幸福鸡汤 / 肉麻 / 重复凑字，全剪掉 */
+  const BAN=/祝(你|您)|加油吧|加油哦|继续努力|好好学习|养心蓄锐|养精蓄锐|前程|相信你一定|宝贝|亲爱的|么么|抱抱睡|我爱你|小可爱|么么哒|爱你哟|说不定|建议你|帮上忙|你可以试试|早点休息|不要太累|注意身体|照顾好自己|身体要紧/;
+  const cleaned=[], seen=new Set();
+  for(const line of out){
+    if(BAN.test(line)) continue;
+    let l=line
+      .replace(/([^，。！？\s]{1,8})\1{2,}/g,'$1')        /* 同一小段连刷三遍以上，留一遍 */
+      .replace(/[（(][^）)]{0,40}[）)]/g,'')              /* 括号里的心理描写，去掉 */
+      .replace(/([。！？])[。！？]+/g,'$1')
+      .trim();
+    if(/^[（(]/.test(l)) continue;
+    if(!l) continue;
+    if(l.length>26){
+      const cut=l.slice(0,26);
+      const p=Math.max(cut.lastIndexOf('，'),cut.lastIndexOf('。'),cut.lastIndexOf('？'),cut.lastIndexOf('！'));
+      l=(p>8?cut.slice(0,p):cut).replace(/[，,]$/,'')+'…';
+    }
+    const key=l.replace(/[^\u4e00-\u9fa5a-zA-Z0-9]/g,'');
+    if(seen.has(key)) continue;
+    seen.add(key);
+    cleaned.push(l);
+    if(cleaned.length>=2) break;
+  }
+  return cleaned.length?cleaned.join('\n'):(out.length?out[0]:t);
+}
+
+/* 兜底：不知道的事、身份问题，不让它瞎编 */
+function guardReply(q, a){
+  const needOutside=/天气|气温|降雨|下雨|下雪|台风|雾霾|汇率|股市|A股|涨停|涨了多少|跌了多少|热搜|新闻|比分|赛况|票房|油价|金价|航班|几点开|票价多少/;
+  if(needOutside.test(q) && !/不知道/.test(a)){
+    return '不知道';
+  }
+  const askMine=/我叫(什么|啥)/.test(q)||/我的名字/.test(q);
+  const askHer=/你叫(什么|啥)/.test(q)||/你是谁/.test(q)||/你的名字/.test(q);
+  if(askMine&&askHer) return rnd(mePool())+'\n'+rnd(youPool());
+  if(askHer&&a.indexOf(HER)<0) return rnd(mePool());
+  if(askMine) return rnd(youPool());
+  const askAge=/你(多大了|几岁)|你年龄/.test(q);
+  if(askAge) return rnd(POOL_AGE);
+  const askBond=/我们(什么|啥)(关系|情况)|我们(俩|两个)?(是|算)(什么|啥)|我们是不是(早)?分|分手|复合|在一起|重新开始|你(还)?喜欢我|你喜欢我吗|以前我们|我们以前|初恋|前女友|前对象|还爱我|爱我吗|我们(还)?有(没有)?可能|我们之间/.test(q);
+  if(askBond) return bondReply();
+  bondDepth=0;
+  if(PERSONA === 'ning'){
+    const noodle=/面条|牛肉面|拉面|炒面|拌面|刀削面|面食|馒头|包子|饺子|水饺|面包|方便面|泡面|手抓饼|馅饼/.test(q);
+    if(noodle && !/不吃|过敏|忘/.test(a)) return rnd(POOL_NOODLE);
+    const pollen=/花束|束花|送.{0,3}花|买.{0,4}花|玫瑰|鲜花|花店|花粉|赏花|一朵花/.test(q);
+    if(pollen && !/过敏|打喷嚏/.test(a)) return rnd(POOL_POLLEN);
+  }
+  const tired=/累|困|熬夜|改到|加班|没睡|失眠/.test(q);
+  if(tired && !/歇|睡|别熬|早点|陪|辛苦|休息|抱抱/.test(a)) return rnd(POOL_TIRED);
+  const roast=/损我|骂我|说我两句|怼我|吐槽我/.test(q);
+  if(roast) return rnd(POOL_ROAST);
+  const mushy=/我想你了|想你了|我喜欢你|我爱你|爱你哟|宝贝|亲爱的|老婆|媳妇|抱抱|亲亲|么么|心动|小可爱|离不开你/.test(q);
+  if(mushy && !/打住|别肉麻|鸡皮疙瘩|行了|停/.test(a)) return rnd(POOL_MUSHY);
+  if(/机器人|人工智能|语言模型|大模型|AI助手|\bAI\b/.test(a) && !/不是|别瞎说/.test(a)){
+    return '我不是啊\n你问这个干嘛';
+  }
+  return oneEach(a);
+}
+
+function thinkStart(el){
+  thinkEl=el; fullText=''; typeErr=false;
+  el.innerHTML='<span class="typing"><i></i><i></i><i></i></span>';
+}
+
+function finishTurn(){
+  busy=false; btn.disabled=false;
+  document.getElementById('st').textContent='本地模型 · 已就绪';
+  inp.focus();
+}
+
+async function revealReply(){
+  /* 一行一条发：短句整句出，超长的才再拆句，避免把一句话切成三条气泡 */
+  const lines=String(fullText||'').split('\n').map(s=>s.trim()).filter(Boolean);
+  let units=[];
+  for(const l of lines){
+    if(l.length>30) units.push(...splitSentences(l));
+    else units.push(l);
+  }
+  if(!units.length){ thinkEl.textContent='…'; finishTurn(); return; }
+  let first=true;
+  for(const u of units){
+    await sleep(Math.max(SENT_MS, charLen(u)*SENT_MS));
+    if(first){ thinkEl.textContent=u; first=false; }
+    else { bubble('assistant',u); }
+    chat.scrollTop=chat.scrollHeight;
+  }
+  hist.push({role:'assistant',content:fullText});
+  logAll.push({role:'assistant',content:fullText,ts:Date.now()}); saveLog();
+  finishTurn();
+}
+
+/* 等本地服务回来：最多等 sec 秒，每秒点一次 /health */
+async function waitServer(sec){
+  for(let i=0;i<sec;i++){
+    try{ const r=await fetch(apiUrl('/health'),{cache:'no-store',headers:apiHeaders()}); if(r.ok) return true; }catch(e){}
+    await new Promise(r=>setTimeout(r,1000));
+  }
+  return false;
+}
+
+/* ================= 底座逻辑 + 风格皮 + 外挂记忆 + 后置校验 =================
+   分工：底座（Qwen）负责把话说通顺、前后自洽；LoRA 只负责语气和用词（权重 0.35，不拉满）；
+   记忆只存事实，不存修辞；出话后用规则校验一遍，撞了记忆就重生成一次。 */
+
+const LORA_MIN = 0.30, LORA_MAX = 0.60;   // 风格权重只在 0.3~0.6：太高会把底座逻辑盖掉
+const MEM_MAX = 16;                        // 记忆条数上限，太多会挤占上下文
+
+let MEM = [];                              // [{k:'名字', v:'小李', ts:...}]
+
+function memKey(p){ return 'wish_mem_v1_' + p; }
+
+function memLoad(p){
+  MEM = [];
+  try{
+    let raw = '';
+    if(window.wishMem && wishMem.get) raw = wishMem.get(p) || '';
+    if(!raw) raw = localStorage.getItem(memKey(p)) || '';
+    const arr = JSON.parse(raw || '[]');
+    if(Array.isArray(arr)) MEM = arr.filter(x=>x && x.k && x.v).slice(-MEM_MAX);
+  }catch(e){ MEM = []; }
+  memCloudPull(p);
+}
+
+function memSave(p){
+  const raw = JSON.stringify(MEM.slice(-MEM_MAX));
+  try{ localStorage.setItem(memKey(p), raw); }catch(e){}
+  try{ if(window.wishMem && wishMem.set) wishMem.set(p, raw); }catch(e){}
+  memCloudPush(p, raw);
+}
+
+/* 兜底：同一个局域网里那台后端（8099）就当云端记忆库，够不着就只用本机那份 */
+function memHeaders(extra){
+  const h = {'X-Wish-Token': (CLOUD_TOKEN || '')};
+  if(extra) Object.keys(extra).forEach(k=> h[k]=extra[k]);
+  return h;
+}
+function memCloudBase(){
+  try{
+    const a = String(API||'');
+    const m = a.match(/^https?:\/\/([^\/:]+)/);
+    if(m){
+      // https 走的是公网隧道，8099 是另一条隧道，地址得从清单里取
+      if(a.indexOf('https://') === 0) return localStorage.getItem('wish.api') || '';
+      const hinted = localStorage.getItem('wish.api');
+      if(hinted) return hinted;
+      return 'http://' + m[1] + ':8099';
+    }
+    const ak = localStorage.getItem('wish.api');
+    if(ak) return ak;
+    if(window.wishCloud && wishCloud.info){
+      let j = null;
+      try{ j = wishCloud.info(); if(typeof j === 'string') j = JSON.parse(j); }catch(e){}
+      if(j && j.url){ const mm=String(j.url).match(/^http:\/\/([^\/:]+)/); if(mm) return 'http://'+mm[1]+':8099'; }
+    }
+  }catch(e){}
+  return '';
+}
+function memCloudPull(p){
+  if(!syncAllowed()) return;          // 本地模式：不跟云端打交道，等连上再补
+  const base = memCloudBase(); if(!base) return;
+  fetch(base + '/wish/memory/' + encodeURIComponent(p), {cache:'no-store', headers: memHeaders()})
+    .then(r=> r.ok ? r.json() : null)
+    .then(j=>{
+      if(!j || !Array.isArray(j.facts)) return;
+      const merged = {};
+      j.facts.concat(MEM).forEach(f=>{ if(f && f.k && f.v) merged[f.k] = {k:f.k, v:f.v, ts:f.ts||Date.now()}; });
+      MEM = Object.values(merged).sort((a,b)=>(a.ts||0)-(b.ts||0)).slice(-MEM_MAX);
+      try{ localStorage.setItem(memKey(p), JSON.stringify(MEM)); }catch(e){}
+    }).catch(()=>{});
+}
+function memCloudPush(p, raw){
+  if(!syncAllowed()){ markDirty('mem', p); return; }
+  const base = memCloudBase(); if(!base){ markDirty('mem', p); return; }
+  try{
+    fetch(base + '/wish/memory/' + encodeURIComponent(p), {method:'POST',headers:memHeaders({'Content-Type':'application/json'}),
+      body: raw}).catch(()=>{});
+  }catch(e){}
+}
+
+/* ================= 本地优先：数据只写本机，连上云端时补传 =================
+   规则：本地模式（或没网）时一次云都不碰，只打「待传」标记；
+   下次回到云端模式就按标记把聊天记录和记忆补上去，不会拿云端覆盖本机。 */
+function modeIsCloud(){
+  try{ if(window.wishSwitch && wishSwitch.mode){ const m=JSON.parse(wishSwitch.mode()||'{}'); return m.mode==='cloud'; } }catch(e){}
+  return !!CLOUD_ON;
+}
+/* 能不能跟云端/后台说话：native 明说在本地就不说话；网页/桌面版不限制 */
+function syncAllowed(){
+  try{ if(window.wishSwitch && wishSwitch.mode){ const m=JSON.parse(wishSwitch.mode()||'{}'); return m.mode==='cloud'; } }catch(e){}
+  return true;
+}
+function syncPending(){
+  try{ return JSON.parse(localStorage.getItem('wish_sync_pending')||'{}')||{} }catch(e){ return {}; }
+}
+function markDirty(kind, p){
+  const s=syncPending(); const g=(s[kind]||{}); g[p]=Date.now(); s[kind]=g;
+  try{ localStorage.setItem('wish_sync_pending', JSON.stringify(s)); }catch(e){}
+}
+function syncClear(kind, p){
+  const s=syncPending(); if(s[kind] && s[kind][p]) delete s[kind][p];
+  try{ localStorage.setItem('wish_sync_pending', JSON.stringify(s)); }catch(e){}
+}
+function syncUp(){
+  if(!syncAllowed()) return;
+  const base=memCloudBase(); if(!base) return;
+  const s=syncPending();
+  let acct={}; try{ acct=JSON.parse(localStorage.getItem('wish.acct')||'{}')||{}; }catch(e){}
+  Object.keys(s.chat||{}).forEach(function(p){
+    let msgs=[]; try{ msgs=JSON.parse(localStorage.getItem('wish_log_v2_'+p)||'[]'); }catch(e){}
+    fetch(base+'/wish/chats',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({persona:p, user:acct.user||'guest', msgs:(msgs||[]).slice(-300)})})
+      .then(r=>r.json()).then(j=>{ if(j && j.ok) syncClear('chat', p); }).catch(()=>{});
+  });
+  Object.keys(s.mem||{}).forEach(function(p){
+    let raw='[]'; try{ raw=localStorage.getItem('wish_mem_v1_'+p)||'[]'; }catch(e){}
+    fetch(base+'/wish/memory/'+encodeURIComponent(p),{method:'POST',headers:memHeaders({'Content-Type':'application/json'}), body:raw})
+      .then(r=>r.ok?r.json():null).then(j=>{ if(j && (j.ok || j.n!==undefined)) syncClear('mem', p); }).catch(()=>{});
+  });
+}
+wishEvery('syncUp', 60000, syncUp);
+window.addEventListener('online', function(){ setTimeout(syncUp, 1200); });
+
+/* 前置：从用户这句话里抽事实（只抽可核对的事实，情绪和修辞一律不记） */
+function memIngest(q){
+  const out = [];
+  const put = (k,v)=>{ v=String(v).trim(); if(v && v.length<=24) out.push({k, v}); };
+  let m;
+  if((m=q.match(/我叫([\u4e00-\u9fa5A-Za-z]{1,8})/))) put('名字', m[1]);
+  if((m=q.match(/(?:今年|我)(\d{1,2})\s*岁/))) put('年龄', m[1]+'岁');
+  if((m=q.match(/我(?:的)?生日(?:是|在)?\s*(\d{1,2})月(\d{1,2})[日号]?/))) put('生日', m[1]+'月'+m[2]+'日');
+  if((m=q.match(/我(?:住在|家在|老家在)([\u4e00-\u9fa5]{2,12})/))) put('所在地', m[1]);
+  if((m=q.match(/我(?:在)?(?:读)?(高中|大学|大专|中专|高三|高二|高一|初三|大[一二三四])/))) put('在读', m[1]);
+  if((m=q.match(/我(?:的)?(?:专业|工作)(?:是|做)?([^，。！？\s]{2,12})/))) put('专业/工作', m[1]);
+  if((m=q.match(/我(?:喜欢|爱喝|爱吃|爱看)(?:吃|喝|看|玩)?([^，。！？\s]{1,12})/))) put('喜欢', m[1]);
+  if((m=q.match(/我(?:讨厌|不喜欢|受不了)([^，。！？\s]{1,12})/))) put('不喜欢', m[1]);
+  if((m=q.match(/我(?:明天|后天|下周|下个月)([^，。！？\s]{2,14})/))) put('近期安排', m[1]);
+  out.forEach(f=>{
+    const i = MEM.findIndex(x=>x.k===f.k);
+    const rec = {k:f.k, v:f.v, ts:Date.now()};
+    if(i>=0) MEM[i]=rec; else MEM.push(rec);
+  });
+  if(out.length){ MEM = MEM.slice(-MEM_MAX); memSave(PERSONA||'ning'); }
+}
+
+function memPrompt(){
+  if(!MEM.length) return '';
+  return '【已经知道的事实，别记错、别反问】\n' + MEM.map(f=>'- '+f.k+'：'+f.v).join('\n') + '\n';
+}
+
+const LOGIC_LOCK = '【说话规则】用中文口语，短句，像真人聊天，别写成文章。只依据下面给出的事实说话，没提过的事不要编。前后不要自相矛盾：刚才说过的不改口。不要自称AI、模型、助手。\n';
+
+/* 后置校验：句子和已知事实是否打架 */
+function verifyReply(q, a){
+  const t = String(a||'').trim();
+  if(!t) return {ok:false, why:'空回复'};
+  if(/作为(一个)?(AI|人工智能|语言模型|助手)|我是(一个)?(AI|人工智能|语言模型)/.test(t)) return {ok:false, why:'自称AI'};
+  const last = (hist.length>=2) ? hist[hist.length-2] : null;
+  if(last && last.role==='assistant' && last.content && last.content===t) return {ok:false, why:'和上一句一模一样'};
+  const name = MEM.find(x=>x.k==='名字'), age = MEM.find(x=>x.k==='年龄');
+  if(name && /你叫(什么|啥)|你的名字/.test(t)) return {ok:false, why:'明明知道名字还反问'};
+  if(age){
+    const said = t.match(/(\d{1,2})\s*岁/);
+    if(said && said[1]!==String(age.v).replace(/[^\d]/g,'')) return {ok:false, why:'年龄说错了'};
+  }
+  if(MEM.length){
+    // 用户问的是已知事实，回答却说忘了/不知道
+    for(const f of MEM){
+      if(f.k==='名字' && /我叫什么|我名字/.test(q) && /忘了|不记得|不知道|没说过/.test(t)) return {ok:false, why:'把记得的事说忘了'};
+    }
+  }
+  /* 复读用户原话：真人聊天本来就会接一句原话，所以只拦「连着复读」——上两句也是复读时才算错 */
+  const qc = coreText(q), tc = coreText(t);
+  if(isEcho(q, t)) {
+    if(echoStreakNow() >= 2) return {ok:false, why:'连着三句都在复读我'};
+    return {ok:true};
+  }
+  return {ok:true};
+}
+
+/* 去标点后再比，判断这句是不是在复读对方 */
+function coreText(x){ return String(x||'').replace(/[\s，。！？、,.!?~～…“”"']+/g, ''); }
+function isEcho(q, a){
+  const qc = coreText(q), tc = coreText(a);
+  if(qc.length < 3) return false;
+  return tc === qc || (tc.indexOf(qc) === 0 && tc.length <= qc.length + 8);
+}
+/* 往前数：最近几轮回复里有几句是复读（最多数到 2 就够判断） */
+function echoStreakNow(){
+  let n = 0;
+  for(let i = hist.length - 2; i >= 0; i -= 2){
+    const a = hist[i], u = hist[i-1];
+    if(!a || a.role !== 'assistant' || !u || u.role !== 'user') break;
+    if(isEcho(u.content, a.content)) n++; else break;
+    if(n >= 2) break;
+  }
+  return n;
+}
+
+async function sendMsg(){
+  const q=inp.value.trim(); if(!q||busy) return;
+  busy=true; btn.disabled=true;
+  memIngest(q);
+  inp.value=''; inp.style.height='auto';
+  bubble('user',q);
+  hist.push({role:'user',content:q});
+  logAll.push({role:'user',content:q,ts:Date.now()}); saveLog();
+  document.getElementById('st').textContent='正在读人设…';
+  const b=bubble('assistant','');
+  thinkStart(b);
+  let painted=0, firstTok=false;
+  const hints=CLOUD_ON ? [
+    [3000,'服务器在算…'],
+    [8000,'服务器有点慢，再等等'],
+    [20000,'服务器好像没在线，检查电脑端和网络']
+  ] : [
+    [3000,'正在把 1000 多字的人设读进模型…'],
+    [15000,'本地算力有限：这一句要 prefill 上千 token，通常 20–60 秒'],
+    [45000,'还在算，手机别锁屏、别切出去'],
+    [90000,'这台机器确实吃力，再等等，最长两分钟']
+  ];
+  const mkTimers=()=>hints.map(([ms,txt])=>setTimeout(()=>{
+    if(!firstTok && busy) document.getElementById('st').textContent=txt;
+  },ms));
+  let hintTimers=mkTimers();
+  const killTimers=()=>{ try{ hintTimers.forEach(t=>clearTimeout(t)); }catch(e){} };
+
+  const prev=hist.slice(-Math.min(CTX_KEEP,10)-1,-1);
+  let recap='';
+  if(prev.length){
+    const lines=prev.map(m=>(m.role==='user'?'对方：':'我：')+String(m.content).replace(/\n+/g,' / ').slice(0,140));
+    recap='（刚才聊到）\n'+lines.join('\n')+'\n';
+  }
+  /* 三段拼装：固定逻辑模板（底座负责） + 人设（LoRA 只学语气） + 记忆事实 */
+  const msgs=[
+    {role:'system', content:(LOGIC_LOCK + SYS + ctxHint() + memPrompt()).trim()},
+    {role:'user', content:recap+'现在他说：'+q}
+  ];
+
+  let finalText='';
+  for(let attempt=1; attempt<=2; attempt++){
+    if(attempt>1){
+      killTimers(); thinkStart(b);
+      document.getElementById('st').textContent='刚才那句和记忆打架，重说一句…';
+      hintTimers=mkTimers();
+      try{ chat.scrollTop=chat.scrollHeight; }catch(e){}
+    }
+    firstTok=false; painted=0;
+    const ac=new AbortController();
+    const killer=setTimeout(()=>{ try{ ac.abort(); }catch(e){} },150000);
+    const clearHints=()=>{ killTimers(); clearTimeout(killer); };
+    try{
+      const res=await fetch(apiUrl('/v1/chat/completions'),{method:'POST',headers:apiHeaders({'Content-Type':'application/json'}),
+        signal:ac.signal,
+        body:JSON.stringify({messages:msgs,stream:true,cache_prompt:true,temperature:0.65,top_p:0.9,min_p:0.03,max_tokens:96,
+          repeat_penalty:1.05,presence_penalty:0.1,frequency_penalty:0.1,
+          stop:["\n他：","\n对方：","\n我：","\n宁：","\n灰："]})});
+      if(!res.ok && CLOUD_ON){
+        clearHints(); typeErr=true;
+        b.textContent='（云端服务器没接住这条请求，稍后再发一次）';
+        finishTurn();
+        toast('云端返回 '+res.status+'，这条没发出去');
+        return;
+      }
+      /* 老 WebView（安卓 10 常见 Chrome 74 内核）没有 res.body 流：
+         以前直接 getReader 会抛 TypeError，被 catch 当成“连不上服务器”而切本地重启，
+         表现就是发第一句就闪退。这里探测不到流就退化成一次性读取。 */
+      const rd=(res.body && typeof res.body.getReader==='function')?res.body.getReader():null;
+      const dec=new TextDecoder(); let buf='';
+      const eat=function(line){
+        const s=String(line).trim(); if(!s.startsWith('data:')) return;
+        const d=s.slice(5).trim(); if(d==='[DONE]') return;
+        try{ const j=JSON.parse(d); const c=(j.choices&&j.choices[0])||{}; const dl=c.delta||{}; const t=dl.content||''; if(t) fullText+=t; }catch(e){}
+        if(fullText){
+          if(!firstTok){ firstTok=true; clearHints(); document.getElementById('st').textContent='正在回…'; }
+          const now=Date.now();
+          if(now-painted>110){ painted=now; queueStreamPaint(b, fullText); }
+        }
+      };
+      if(rd){
+        while(true){
+          const {value,done}=await rd.read(); if(done) break;
+          buf+=dec.decode(value,{stream:true});
+          const lines=buf.split('\n'); buf=lines.pop();
+          for(const line of lines) eat(line);
+        }
+      }else{
+        const whole=await res.text();
+        whole.split('\n').forEach(eat);
+      }
+      clearHints();
+      if(fullText) queueStreamPaint(b, fullText, true);
+    }catch(e){
+      clearHints();
+      typeErr=true;
+      if(e && e.name==='AbortError'){
+        b.textContent='（等了两分钟还没出字：这台机器算不动这么长的上下文。把历史清一清再试，或者换 2G 轻量版）';
+        finishTurn(); return;
+      }
+      if(CLOUD_ON){
+        b.textContent='（没连上云端服务器：先看手机网络，或到设置里切「本机」再发）';
+        finishTurn();
+        toast('云端没连上，这条没发出去');
+        return;
+      }
+      b.textContent='…';
+      const ok=await waitServer(25);
+      if(ok){ b.textContent='（连接短暂中断，模型已恢复，请重发上一条消息）'; toast('已恢复，请重发上一条消息'); }
+      else{ b.textContent='（本地模型停了：把这个应用彻底关掉再重开，它会自动重启）'; }
+      finishTurn(); return;
+    }
+    const txt = guardReply(q, fullText);
+    if(!txt || !txt.trim()){
+      if(attempt===2){ b.textContent='（本条回复生成失败，请重试）'; finishTurn(); return; }
+      continue;
+    }
+    const v = verifyReply(q, txt);
+    if(v.ok || attempt===2){ finalText = txt; break; }
+    /* 后置校验没过：把残句当上下文 + 明确纠正要求，再生成一次（只重试一次，不无限套娃） */
+    msgs.push({role:'assistant', content:String(fullText||'').trim().slice(0,160)});
+    msgs.push({role:'system', content:'【校验未过】刚才那句的问题：'+v.why+'。重说一句，短一点，和已知事实一致。'});
+  }
+  fullText = finalText;
+  await revealReply();
+}
+
+inp.addEventListener('input',()=>{ inp.style.height='auto'; inp.style.height=Math.min(inp.scrollHeight,120)+'px'; });
+inp.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); sendMsg(); }});
+
+/* ---------- 软键盘适配：输入框始终贴在键盘上面 ---------- */
+function fitViewport(){
+  try{
+    const vv = window.visualViewport;
+    const h = vv ? Math.round(vv.height) : window.innerHeight;
+    if(h > 0) document.documentElement.style.setProperty('--app-h', h + 'px');
+  }catch(e){}
+}
+if(window.visualViewport){
+  visualViewport.addEventListener('resize', fitViewport);
+  visualViewport.addEventListener('scroll', fitViewport);
+}
+window.addEventListener('resize', fitViewport);
+window.addEventListener('orientationchange', ()=>setTimeout(fitViewport,300));
+fitViewport();
+inp.addEventListener('focus', ()=>{
+  setTimeout(()=>{ fitViewport(); try{ chat.scrollTop = chat.scrollHeight; }catch(e){} }, 260);
+});
+inp.addEventListener('blur', ()=>setTimeout(fitViewport,260));
+
+/* ---------- 运行缓存：每 30 秒清理一次 ---------- */
+function trimRuntimeCache(){
+  if(busy) return;
+  if(hist.length>CTX_KEEP) hist=hist.slice(-CTX_KEEP);
+  if(!busy) fullText='';
+  try{ if('caches' in window) caches.keys().then(ks=>ks.forEach(k=>caches.delete(k))); }catch(e){}
+  try{ performance.clearMarks && performance.clearMarks(); performance.clearMeasures && performance.clearMeasures(); }catch(e){}
+}
+wishEvery('trim', CACHE_MS, trimRuntimeCache);
+trimRuntimeCache();
+
+/* ---------- 手动清理聊天记录（只清当前这位） ---------- */
+document.getElementById('btnClear').onclick=async ()=>{
+  if(!confirm('清空和「'+HER+'」的聊天记录？（清掉就找不回来了）')) return;
+  logAll=[]; hist=[]; chat.innerHTML='';
+  try{ localStorage.removeItem(logKey(PERSONA)); }catch(e){}
+  toast('「'+HER+'」的聊天记录已清除');
+};
+
+/* 激活入口已停用（只留两个人物选项） */
+document.getElementById('chipSwitch').onclick=()=>backToPick('切换人物？点击对应人物卡即可');
+
+/* 底部「已拥有」：激活过的人，一点就进 */
+document.getElementById('chipNing').onclick=()=>{
+  if(UNLOCK.ning) enterPersona('ning'); else backToPick('想进「宁」？输她那个码');
+};
+document.getElementById('chipHui').onclick=()=>{
+  if(UNLOCK.hui) enterPersona('hui'); else backToPick('想进「灰」？输他那一个码');
+};
+document.getElementById('chipSwitch').onclick=()=>backToPick('切换人物？点击已解锁的人物卡即可');
+
+/* 打开先停在主页：解锁过的会话点一下就进，不再自动跳进上次那个 */
+refreshOwn(); refreshHome();
+
+// 设置弹层
+const sheet=document.getElementById('sheet');
+/* 顶栏切换图标：小窗选人（绑定见脚本末尾） */
+
+document.getElementById('btnMenu').onclick=()=>{
+  const g=document.getElementById('btnMenu');
+  if(!g.classList.contains('turn')){
+    g.classList.add('turn');
+    const svg=g.querySelector('svg');
+    svg.addEventListener('animationend', ()=>g.classList.remove('turn'), {once:true});
+  }
+  try{ renderPacks(); renderDlPacks(); renderDlData(); }catch(e){}
+  setTimeout(()=>sheet.classList.add('on'), 620);
+};
+document.getElementById('btnClose').onclick=()=>sheet.classList.remove('on');
+sheet.addEventListener('click',e=>{ if(e.target===sheet) sheet.classList.remove('on'); });
+
+// 检查更新：只认仓库里的 update.json（多源接力）。原来那个 aka.doubaocdn 清单是 1.7.0 时期的快照，早冻住了，才会一直提示 v1.7.0。
+const UPDATE_MANIFESTS=[
+  'https://gitee.com/shijiahui-market/wish-apk/raw/master/update.json',
+  'https://gh-proxy.com/https://raw.githubusercontent.com/080917sjh803/wish-apk/main/update.json',
+  'https://ghproxy.net/https://raw.githubusercontent.com/080917sjh803/wish-apk/main/update.json',
+  'https://raw.githubusercontent.com/080917sjh803/wish-apk/main/update.json'
+];
+async function pullManifest(){
+  for(const u of UPDATE_MANIFESTS){
+    try{
+      const opt={cache:'no-store'};
+      let tk=null,ac=null;
+      if(typeof AbortController!=='undefined'){ ac=new AbortController(); opt.signal=ac.signal; tk=setTimeout(()=>{try{ac.abort()}catch(e){}},6000); }
+      const r=await fetch(u+(u.indexOf('?')<0?'?t=':'&t=')+Date.now(),opt);
+      if(tk) clearTimeout(tk);
+      const txt=await r.text();
+      if(!/versionName|"version"/.test(txt)) continue;
+      const m=JSON.parse(txt);
+      if(m && (m.versionName||m.version)) return m;
+    }catch(e){}
+  }
+  return null;
+}
+/* 统一进度条：pct 0~100，负数表示不确定进度（流动条） */
+function progSet(id, pct, tip){
+  const b=document.getElementById(id); if(!b) return;
+  const fill=b.querySelector('.fill'), pc=b.querySelector('.pct'), tp=b.querySelector('.tip');
+  b.classList.add('on');
+  if(pct<0){
+    b.classList.add('indet'); fill.style.width='38%';
+    if(pc) pc.textContent='···';
+  }else{
+    b.classList.remove('indet');
+    const v=Math.max(0,Math.min(100,Math.round(pct)));
+    fill.style.width=v+'%';
+    if(pc) pc.textContent=v+'%';
+  }
+  if(tp && tip) tp.textContent=tip;
+}
+function progHide(id){
+  const b=document.getElementById(id); if(!b) return;
+  b.classList.remove('on','indet'); const f=b.querySelector('.fill'); if(f) f.style.width='0';
+}
+function updRing(pct, tip){ progSet('updProg', pct, tip||'更新中'); }
+function updRingHide(){ progHide('updProg'); }
+
+document.getElementById('btnCheck').onclick=async ()=>{
+  const log=document.getElementById('updLog'); log.style.display='block';
+  const btn2=document.getElementById('btnCheck'); btn2.disabled=true;
+  log.textContent='正在连接更新服务器…';
+  updRing(-1,'连接中');
+  const cur=(VER&&VER.version)||'?';
+  const m=await pullManifest();
+  if(!m){ log.textContent='无法连接更新服务器（离线状态下仍可正常聊天）'; updRing(-1,'离线'); setTimeout(updRingHide,1400); btn2.disabled=false; return; }
+  const v=m.versionName||m.version||'';
+  if(v && v!==cur){
+    log.textContent='发现新版本 v'+v+'（当前 v'+cur+'）\n'+(m.notes||''); updRing(0,'待更新');
+    toast('发现新版本 v'+v);
+    let ib=document.getElementById('btnInstall');
+    if(!ib){
+      ib=document.createElement('button');
+      ib.id='btnInstall'; ib.className='btn pri'; ib.style.marginTop='10px';
+      log.parentNode.insertBefore(ib, log.nextSibling);
+    }
+    ib.textContent='立即更新到 v'+v;
+    ib.onclick=()=>{
+      if(window.wishUpdate && wishUpdate.check){ toast('正在下载安装包…'); updRing(-1,'下载中'); try{ wishUpdate.check(); }catch(e){} }
+      else {
+        toast('正在下载安装包…'); updRing(-1,'下载中');
+        /* 预览 / 网页端没有原生下载回调，这里按假进度转一圈 */
+        let p=0; const t=setInterval(()=>{ p+=Math.random()*8+3; if(p>=100){ p=100; clearInterval(t); updRing(100,'下载完成'); toast('下载完成，重启客户端后生效'); } else updRing(p,'下载中'); }, 420);
+      }
+    };
+  }else{
+    log.textContent='已是最新版本（v'+cur+'）'; updRing(100,'已最新'); setTimeout(updRingHide,1600);
+  }
+  btn2.disabled=false;
+};
+
+document.getElementById('btnRestartHint').onclick=async()=>{
+  try{ await enterPersona(PERSONA||'ning', true); toast('「'+HER+'」人物设定已重新载入'); }catch(e){ toast('载入失败'); }
+};
+document.getElementById('pNing').onclick=()=>{ if(UNLOCK.ning) enterPersona('ning'); else backToPick('想进「宁」？输她那个码'); };
+document.getElementById('pHui').onclick =()=>{ if(UNLOCK.hui)  enterPersona('hui');  else backToPick('想进「灰」？输他那一个码'); };
+
+/* 顶栏切换图标 → 从图标弹出小窗选人 */
+(function(){
+  const pop=document.getElementById('swPop'), btn=document.getElementById('btnSw');
+  if(!pop||!btn) return;
+  const rows=Array.prototype.slice.call(pop.querySelectorAll('.swrow'));
+  function refresh(){
+    rows.forEach(r=>{
+      const p=r.dataset.p, em=r.querySelector('em');
+      if(!em) return;
+      if(!p){ em.textContent=''; return; }
+      em.textContent = UNLOCK[p] ? '拥有' : '未解锁';
+      r.classList.toggle('on', p===PERSONA);
+    });
+  }
+  btn.addEventListener('click',(e)=>{
+    e.stopPropagation();
+    if(pop.style.display==='block'){ pop.style.display='none'; return; }
+    refresh(); pop.style.display='block';
+  });
+  rows.forEach(r=>{
+    r.addEventListener('click',(e)=>{
+      e.stopPropagation();
+      pop.style.display='none';
+      const p=r.dataset.p;
+      if(!p){ backToPick('切换人物？点击已解锁的人物卡即可'); return; }
+      if(UNLOCK[p]) enterPersona(p);
+      else backToPick('想进「'+PERSONAS[p].name+'」？输对应那个码');
+    });
+  });
+  document.addEventListener('click',(e)=>{
+    if(!pop.contains(e.target) && !btn.contains(e.target)) pop.style.display='none';
+  });
+  refresh();
+})();
+</script>
+<style>
+#auth{position:fixed;inset:0;z-index:99990;display:none;align-items:center;justify-content:center;padding:26px;
+  background:radial-gradient(120% 80% at 50% 20%,#191628 0%,#0c0b11 62%,#08080c 100%);
+  font-family:-apple-system,"PingFang SC","Noto Sans SC",system-ui,sans-serif;color:#e8e6f5}
+#auth.on{display:flex}
+#auth .card{width:min(88vw,368px);background:rgba(18,16,26,.86);border:1px solid rgba(143,123,255,.22);
+  border-radius:20px;padding:24px 22px 20px;box-shadow:0 24px 60px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.04);
+  backdrop-filter:blur(10px)}
+#auth .brand{font-size:20px;letter-spacing:.34em;font-weight:200;color:#b9aaff;text-align:center}
+#auth .tip{font-size:12px;color:#7c7890;text-align:center;margin-top:8px;line-height:1.6}
+#auth .tabs{display:flex;gap:6px;margin:18px 0 14px;background:#131119;border:1px solid #241f36;border-radius:12px;padding:4px}
+#auth .tabs b{flex:1;text-align:center;font-size:13px;font-weight:400;color:#8b87a0;padding:9px 0;border-radius:9px;transition:.2s;cursor:pointer}
+#auth .tabs b.act{background:linear-gradient(180deg,rgba(143,123,255,.28),rgba(143,123,255,.14));color:#ded7ff;box-shadow:0 0 0 1px rgba(143,123,255,.3) inset}
+#auth label{display:block;font-size:11.5px;color:#85819a;margin:12px 0 6px;letter-spacing:.04em}
+#auth input{width:100%;box-sizing:border-box;height:46px;border-radius:12px;border:1px solid #2a2540;
+  background:#121019;color:#eeeaff;font-size:15px;padding:0 14px;outline:none;transition:.18s}
+#auth input:focus{border-color:#6b5bd0;box-shadow:0 0 0 3px rgba(143,123,255,.12)}
+#auth .btn{width:100%;height:48px;margin-top:18px;border:0;border-radius:13px;font-size:15px;letter-spacing:.06em;
+  color:#f4f1ff;background:linear-gradient(180deg,#8f7bff,#6a55d9);box-shadow:0 10px 26px rgba(107,85,217,.32);cursor:pointer}
+#auth .btn:active{transform:translateY(1px)}
+#auth .btn:disabled{opacity:.6;cursor:default}
+#auth .lnk{margin-top:14px;text-align:center;font-size:12px;color:#7c7890}
+#auth .lnk span{color:#a79cff;cursor:pointer;border-bottom:1px solid rgba(167,156,255,.35);padding-bottom:1px}
+#auth .msg{margin-top:12px;font-size:12px;text-align:center;color:#8d89a2;min-height:16px;line-height:1.5}
+#auth .msg.err{color:#ff8b8b}
+#auth .msg.ok{color:#8fe0b4}
+#auth .dev{margin-top:14px;text-align:center;font-size:10.5px;color:#59566b;letter-spacing:.03em}
+</style>
+<div id="auth">
+  <div class="card">
+    <div class="brand">wish</div>
+    <div class="tip" id="aTip">第一次来，先给自己建个账号</div>
+    <div class="tabs"><b id="aTabReg" class="act">注册</b><b id="aTabLog">登录</b></div>
+    <label>昵称</label>
+    <input id="aUser" autocomplete="username" placeholder="至少 2 个字" maxlength="20">
+    <label>密码</label>
+    <input id="aPass" type="password" autocomplete="current-password" placeholder="至少 6 位" maxlength="32">
+    <div id="aWrapPass2"><label>确认密码</label>
+    <input id="aPass2" type="password" placeholder="再输一遍" maxlength="32"></div>
+    <button class="btn" id="aGo">创建并进入</button>
+    <div class="msg" id="aMsg"></div>
+    <div class="lnk" id="aLnk">已经有账号了？<span id="aLnkBtn">去登录</span></div>
+    <div class="dev" id="aDev"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var K='wish.acct', AK='wish.api';
+  var auth=document.getElementById('auth'), tip=document.getElementById('aTip'),
+      tabReg=document.getElementById('aTabReg'), tabLog=document.getElementById('aTabLog'),
+      iUser=document.getElementById('aUser'), iPass=document.getElementById('aPass'),
+      iPass2=document.getElementById('aPass2'), wrap2=document.getElementById('aWrapPass2'),
+      go=document.getElementById('aGo'), msg=document.getElementById('aMsg'),
+      lnk=document.getElementById('aLnk'), lnkBtn=document.getElementById('aLnkBtn'),
+      dev=document.getElementById('aDev');
+  var mode='register', busy=false, local=null, shown=false;
+
+  function model(){
+    var ua=navigator.userAgent||'';
+    var m=ua.match(/Android[^;]*;\s*([^;)]+?)(?:\s+Build|\s*\))/);
+    var name = m? m[1].trim() : '';
+    if(!name){ var w=ua.match(/;\s*([^;)]+)\s*Build/); if(w) name=w[1].trim(); }
+    if(!name && /Windows/i.test(ua)) name='Windows 电脑';
+    if(!name && /Mac/i.test(ua)) name='Mac';
+    return name || '未知设备';
+  }
+  function base(){
+    try{ var ak=localStorage.getItem(AK); if(ak) return ak; }catch(e){}
+    try{ if(typeof memCloudBase==='function'){ var b=memCloudBase(); if(b) return b; } }catch(e){}
+    if(/^http/i.test(location.protocol)) return 'http://'+location.hostname+':8099';
+    return '';
+  }
+  function api(path, body, ms){
+    var bs=base(); if(!bs) return Promise.reject(new Error('nobase'));
+    var ctl=new AbortController(); var t=setTimeout(function(){ctl.abort()}, ms||7000);
+    return fetch(base()+path,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(body),signal:ctl.signal})
+      .then(function(r){return r.json()}).then(function(j){clearTimeout(t);return j})
+      .catch(function(e){clearTimeout(t); throw e});
+  }
+  function loadLocal(){ try{ return JSON.parse(localStorage.getItem(K)||'null') }catch(e){ return null } }
+  function saveLocal(o){ localStorage.setItem(K, JSON.stringify(o)); local=o; }
+  function say(t, cls){ msg.textContent=t||''; msg.className='msg'+(cls?(' '+cls):''); }
+  function setUp(m, prefill){
+    mode=m; var reg=(m==='register');
+    tabReg.className=reg?'act':''; tabLog.className=reg?'':'act';
+    wrap2.style.display=reg?'':'none';
+    tip.textContent=reg?'第一次来，先给自己建个账号':('欢迎回来，'+(prefill&&prefill.user?prefill.user:'准备好就进来'));
+    go.textContent=reg?'创建并进入':'进入 wish';
+    lnk.innerHTML=reg?'已经有账号了？<span id="aLnkBtn">去登录</span>':'还没账号？<span id="aLnkBtn">去注册</span>';
+    lnkBtn=document.getElementById('aLnkBtn'); lnkBtn.onclick=function(){ setUp(reg?'login':'register', local); };
+    if(prefill&&prefill.user){ iUser.value=prefill.user; iPass.value=prefill.pass||''; }
+    say('');
+  }
+  function open(){
+    local=loadLocal();
+    setUp(local? 'login':'register', local);
+    dev.textContent='本机：'+model()+'　·　服务器：'+(base()?base().replace(/^http:\/\//,''):'跟随云端');
+    auth.classList.add('on'); shown=true;
+    if(local && !local.synced) sync();
+  }
+  function close(){ auth.classList.remove('on'); }
+
+  function payload(user,pass,offline){
+    return {user:user, pass:pass, model:model(), brand:'', ver:(window.WISH_VER||'1.9.41'), offline:!!offline};
+  }
+  function sync(){
+    local=loadLocal(); if(!local||local.synced) return;
+    api('/api/register', payload(local.user, local.pass, true), 8000).then(function(j){
+      if(j.ok || j.dup){
+        local.synced=1; local.token=j.token||local.token||''; saveLocal(local);
+        if(j.dup){ api('/api/login', payload(local.user, local.pass, false), 8000).then(function(k){
+          if(k.ok){ local.token=k.token; saveLocal(local);} }).catch(function(){}); }
+      }
+    }).catch(function(){});
+  }
+
+  go.onclick=function(){
+    if(busy) return;
+    var u=iUser.value.trim(), p=iPass.value;
+    if(u.length<2){ say('昵称太短，至少 2 个字','err'); return; }
+    if(p.length<6){ say('密码太短，至少 6 位','err'); return; }
+    if(mode==='register' && iPass2.value!==p){ say('两次密码不一样','err'); return; }
+    busy=true; go.disabled=true;
+    if(mode==='login' && local && local.user===u && local.pass===p && local.synced){
+      say('本地已验证，进入中…','ok'); setTimeout(close,200); busy=false; go.disabled=false; sync(); return;
+    }
+    say(mode==='register'?'正在创建账号…':'正在验证…');
+    function enter(token,txt){
+      saveLocal({user:u, pass:p, token:token||'', model:model(), synced:1, at:Date.now()});
+      say(txt||'账号已存到后台，进入中…','ok'); setTimeout(close,220);
+    }
+    var path = mode==='register'?'/api/register':'/api/login';
+    api(path, payload(u,p,false), 8000).then(function(j){
+      busy=false; go.disabled=false;
+      if(j.ok){ enter(j.token, j.dup?'后台已有这个账号，密码对得上，直接进入…':null); return; }
+      // 后台没这个账号但本机有同样的密码：直接补录进去，人在哪台设备都能找回
+      if(/没有这个账号|先注册/.test(j.msg||'')){
+        say('后台还没这个账号，正在补录…','ok');
+        api('/api/register', payload(u,p,false), 8000).then(function(k){
+          if(k.ok) enter(k.token,'账号已补录到后台，进入中…');
+          else say(k.msg||'补录没成功','err');
+        }).catch(function(){
+          saveLocal({user:u, pass:p, token:'', model:model(), synced:0, at:Date.now()});
+          say('无法连接后台，已先在本机进入，联网后将自动补传','ok'); setTimeout(close,400); startUp();
+        });
+        return;
+      }
+      if(j.badpw){ say('这昵称后台已经有了，但密码不对；换个昵称，或口令输对再进','err'); setTimeout(function(){setUp('login',{user:u,pass:p})},250); return; }
+      if(j.dup){ say('这昵称后台已经有账号，切到登录吧','err'); setTimeout(function(){setUp('login',{user:u,pass:p})},250); return; }
+      say(j.msg||'没成功，再试一次','err'); return;
+    }).catch(function(){
+      busy=false; go.disabled=false;
+      if(mode==='register'){
+        saveLocal({user:u, pass:p, token:'', model:model(), synced:0, at:Date.now()});
+        say('无法连接服务器，账号已保存至本机，联网后将自动上传','ok'); setTimeout(close,400);
+        startUp();
+      }else{
+        say('无法连接服务器，可选择离线进入，联网后再验证','err');
+        var link=document.createElement('div');
+        link.className='lnk'; link.style.marginTop='8px';
+        link.innerHTML='<span>离线进入（联网后自动验证）</span>';
+        link.querySelector('span').onclick=function(){
+          saveLocal({user:u, pass:p, token:'', model:model(), synced:(local&&local.user===u&&local.pass===p&&local.synced)||0, at:Date.now()});
+          close(); sync(); startUp();
+        };
+        if(!document.getElementById('aOff')){ link.id='aOff'; msg.parentNode.insertBefore(link, msg.nextSibling); }
+      }
+    });
+  };
+
+  var upTimer=null;
+  function startUp(){ if(upTimer) return; upTimer=1; wishEvery('sync', 20000, sync); }
+  window.addEventListener('online', sync);
+  wishEvery('syncCheck', 60000, function(){ if(localStorage.getItem(K)) sync(); });
+
+  // 开场动画结束后再弹出登录
+  var t0=Date.now();
+  function autoEnter(){
+    var l=loadLocal();
+    if(!l || !l.user || !l.pass) return false;
+    // 本地已经有账号：直接进，不再每次弹登录框
+    shown=true; auth.classList.remove('on');
+    if(!l.synced) sync();
+    api('/api/login', payload(l.user,l.pass,false), 8000).then(function(j){
+      if(j && j.ok && j.token){ l.token=j.token; l.synced=1; saveLocal(l); }
+      if(j && !j.ok && /没有这个账号|先注册/.test(j.msg||'')){
+        // 后台库没有这条（重建过/换过机器）：按本机记住的账号密码补录回去
+        api('/api/register', payload(l.user,l.pass,false), 8000).then(function(k){
+          if(k && k.ok){ l.token=k.token||''; l.synced=1; saveLocal(l); }
+        }).catch(function(){});
+        return;
+      }
+      if(j && !j.ok && !j.dup && j.msg && /密码|pass/i.test(j.msg)){
+        // 服务器那边密码对不上（比如后台库重建过），才把登录框请出来
+        shown=false; setUp('login', l); auth.classList.add('on');
+      }
+    }).catch(function(){});
+    return true;
+  }
+  function gate(){
+    if(shown) return;
+    var sp=document.getElementById('splash');
+    var done = !sp || sp.classList.contains('hide') || (sp.style.opacity==='0');
+    if(done || Date.now()-t0>11000){
+      if(autoEnter()) return;
+      open(); return;
+    }
+    setTimeout(gate, 260);
+  }
+  gate();
+})();
+</script>
+
+<script>
+/* 非 App 环境（iOS Safari、加到主屏幕、桌面浏览器）：后台/网关地址跟发布清单走，
+   这样同一份网页在 iPhone、iPad、电脑上都能连到那台机器。 */
+(function(){
+  if(window.wishUpdate) return;                     // APK 里有原生接口，不需要这套
+  if(!/^https?:/.test(location.protocol)) return;
+  var M=[
+    'https://gh-proxy.com/https://raw.githubusercontent.com/080917sjh803/wish-apk/main/update.json',
+    'https://ghproxy.net/https://raw.githubusercontent.com/080917sjh803/wish-apk/main/update.json',
+    'https://raw.githubusercontent.com/080917sjh803/wish-apk/main/update.json'
+  ];
+  (async function(){
+    for(var i=0;i<M.length;i++){
+      try{
+        var r=await fetch(M[i],{cache:'no-store'});
+        if(!r.ok) continue;
+        var j=await r.json();
+        if(j.apiBase && /^http/.test(j.apiBase)) localStorage.setItem('wish.api', j.apiBase);
+        if(j.cloudUrl) localStorage.setItem('wish.cloud', j.cloudUrl);
+        return;
+      }catch(e){}
+    }
+  })();
+})();
+</script>
+
+<style>
+#scene{position:fixed;inset:0;z-index:70;display:none;flex-direction:column;background:#07070b;font-family:-apple-system,"PingFang SC","Noto Sans SC",system-ui,sans-serif;color:#e8e6f5}
+#scene.on{display:flex}
+#scene .scTop{display:flex;align-items:center;gap:10px;padding:10px 12px 4px;flex:0 0 auto}
+#scene .back{width:32px;height:32px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(20,18,28,.62);color:#ddd;font-size:15px;line-height:1;display:grid;place-items:center;flex:0 0 auto}
+#scene .ttl{font-size:13.5px;letter-spacing:.16em;color:#efeaff}
+#scene .sub{font-size:10.5px;color:#8b86a0;letter-spacing:.05em;margin-top:3px}
+#scene .live{margin-left:auto;font-size:10.5px;color:#8fe0b4;display:flex;align-items:center;gap:5px}
+#scene .live i{width:6px;height:6px;border-radius:50%;background:#57d68f;box-shadow:0 0 8px #57d68f}
+#scene .stage{position:relative;flex:0 0 auto;width:calc(100% - 10px);margin:4px 5px 0;aspect-ratio:16/9;border-radius:8px;overflow:hidden;
+  border:1px solid rgba(143,123,255,.14);background:#05050a;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+#scene video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#05050a}
+#scene .vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 12%,rgba(7,7,12,0) 42%,rgba(7,7,12,.44) 100%)}
+#scene .bubbles{position:absolute;left:8px;right:8px;bottom:8px;top:8px;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;pointer-events:none}
+#scene .bb{max-width:62%;padding:6px 9px;border-radius:11px;font-size:11.5px;line-height:1.5;backdrop-filter:blur(4px);
+  box-shadow:0 6px 16px rgba(0,0,0,.45);opacity:1;transition:opacity .35s}
+#scene .bb em{display:block;font-style:normal;font-size:9px;margin-bottom:2px;opacity:.75}
+#scene .bb.ning{align-self:flex-start;background:rgba(38,30,62,.82);border:1px solid rgba(143,123,255,.38);color:#efe9ff}
+#scene .bb.hui{align-self:flex-end;background:rgba(24,34,48,.82);border:1px solid rgba(120,170,255,.32);color:#e8f1ff}
+#scene .bb.out{opacity:0 !important}
+#scene .scRow{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:8px 12px 0}
+#scene .chip{font-size:11.5px;padding:7px 12px;border-radius:11px;border:1px solid rgba(255,255,255,.14);background:rgba(20,18,28,.7);color:#c9c4dc}
+#scene .chip.on{border-color:rgba(143,123,255,.55);background:linear-gradient(180deg,rgba(143,123,255,.28),rgba(143,123,255,.14));color:#efeaff}
+#scene .hint{margin-left:auto;font-size:10px;color:#6f6b82}
+#scene .scLog{flex:1 1 auto;margin:8px 12px 0;padding:9px 11px;border-radius:12px;border:1px solid rgba(255,255,255,.07);
+  background:rgba(12,11,18,.6);min-height:120px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+#scene .lg{font-size:11.5px;line-height:1.55;color:#c8c4d6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#scene .lg b{font-weight:500}
+#scene .lg.ning b{color:#b9aaff}
+#scene .lg.hui b{color:#8fbcff}
+#scene .lg.me b{color:#8fe0b4}
+#scene .lg.empty{color:#5f5b70;text-align:center;margin-top:36px}
+#scene .scBar{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:10px 12px 14px}
+#scene .scIn{flex:1;min-width:0;height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(14,13,20,.86);color:#eeeaff;font-size:13px;padding:0 12px;outline:none}
+#scene .scIn:focus{border-color:rgba(143,123,255,.5)}
+#scene .scSend{width:58px;height:42px;border-radius:12px;border:0;background:linear-gradient(180deg,#8f7bff,#6a55d9);color:#fff;font-size:12.5px;letter-spacing:.06em;flex:0 0 auto}
+#scene .scSend:disabled{opacity:.55}
+
+/* ===== iOS / Safari 适配 ===== */
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{overscroll-behavior:none}
+button,.btn,.pcard,.sceneEntry,.scSend,.back,.tab,.lnk span{-webkit-tap-highlight-color:transparent;touch-action:manipulation;cursor:pointer}
+/* 刘海屏/灵动岛：主屏模式下状态栏压在内容上，各页面自己留出安全区 */
+@supports(padding:max(0px)){
+  #top{padding-top:calc(12px + env(safe-area-inset-top));padding-left:calc(14px + env(safe-area-inset-left));padding-right:calc(14px + env(safe-area-inset-right))}
+  #splash{padding-top:calc(24px + env(safe-area-inset-top))}
+  #auth{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+  #scene .scTop{padding-top:calc(12px + env(safe-area-inset-top));padding-left:calc(12px + env(safe-area-inset-left));padding-right:calc(12px + env(safe-area-inset-right))}
+  #scene .scBar{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+}
+/* iOS 上输入框字号低于 16px 会触发整页放大 */
+/* 人工对话（灰）：走后台，后台的人在这里直接回话 */
+#opChat{position:fixed;inset:0;z-index:88;display:none;flex-direction:column;background:#07070b;color:#e8e6f5;font-family:-apple-system,"PingFang SC","Noto Sans SC",system-ui,sans-serif}
+#opChat.on{display:flex}
+#opChat .opH{display:flex;align-items:center;gap:10px;padding:10px 12px 8px;border-bottom:1px solid rgba(255,255,255,.06);flex:0 0 auto}
+#opChat .opBack{width:32px;height:32px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(20,18,28,.62);color:#ddd;font-size:16px;line-height:1;flex:0 0 auto}
+#opChat .opTtl{font-size:14px;letter-spacing:.14em}
+#opChat .opSub{font-size:11px;color:#8b86a0;margin-top:2px}
+#opChat .opLive{margin-left:auto;font-size:11px;color:#8fe0b4}
+#opChat .opLog{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px}
+#opChat .m{max-width:80%;padding:9px 11px;border-radius:12px;font-size:13.5px;line-height:1.5;margin:6px 0;word-break:break-word;white-space:pre-wrap}
+#opChat .m.me{margin-left:auto;background:linear-gradient(180deg,#8f7bff,#6a55d9);color:#12101a}
+#opChat .m.op{background:#17161f;border:1px solid #2a2837;color:#e8e6f5}
+#opChat .opSys{text-align:center;color:#7c7890;font-size:11.5px;margin:8px 0}
+#opChat .opBar{display:flex;gap:8px;padding:10px 12px 14px;border-top:1px solid rgba(255,255,255,.06);flex:0 0 auto}
+#opChat .opIn{flex:1;min-width:0;height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(14,13,20,.86);color:#eeeaff;padding:0 12px;outline:none;font-size:13px}
+#opChat .opIn:focus{border-color:rgba(143,123,255,.5)}
+#opChat .opSend{width:58px;height:42px;border-radius:12px;border:0;background:linear-gradient(180deg,#8f7bff,#6a55d9);color:#fff;font-size:12.5px;flex:0 0 auto}
+@supports(padding:max(0px)){
+  #opChat .opH{padding-top:calc(10px + env(safe-area-inset-top))}
+  #opChat .opBar{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+}
+@supports(-webkit-touch-callout:none){
+  #opChat .opIn,#in,#aUser,#aPass,#aPass2,#scene .scIn,select,input,textarea{font-size:16px}
+  #app{width:100%;max-width:560px}
+}
+</style>
+<div id="opChat">
+  <div class="opH">
+    <button class="opBack" id="opBack">‹</button>
+    <div>
+      <div class="opTtl">灰</div>
+      <div class="opSub">人工客服 · 后台实时应答</div>
+    </div>
+    <span class="opLive" id="opState">连接中…</span>
+  </div>
+  <div class="opLog" id="opLog"><div class="opSys">正在连后台…</div></div>
+  <div class="opBar">
+    <input class="opIn" id="opIn" placeholder="跟灰说句话…">
+    <button class="opSend" id="opSend">发送</button>
+  </div>
+</div>
+<div id="scene">
+  <div class="scTop">
+    <button class="back" id="scBack">‹</button>
+    <div>
+      <div class="ttl">家园</div>
+      <div class="sub">你来了啊</div>
+    </div>
+    <div class="live"><i></i>在线</div>
+  </div>
+  <div class="stage">
+    <video id="scVideo" muted loop playsinline preload="auto" poster="cover.png">
+      <source src="scene-night.mp4" type="video/mp4">
+    </video>
+    <div class="vig"></div>
+    <div class="bubbles" id="scBubbles"></div>
+  </div>
+  <div class="scRow">
+    <button class="chip" id="scMusic">音乐</button>
+    <button class="chip" id="scContactHui">联系灰</button>
+    <span class="hint" id="scHint">--:--:--</span>
+  </div>
+  <div class="scLog" id="scLog"><div class="lg empty">还没说过话</div></div>
+  <div class="scBar">
+    <input class="scIn" id="scIn" placeholder="说点什么，两个人会接着聊…">
+    <button class="scSend" id="scSend">发送</button>
+  </div>
+</div>
+<script>
+(function(){
+  var root=document.getElementById('scene'),
+      vid=document.getElementById('scVideo'),
+      bubbles=document.getElementById('scBubbles'),
+      logBox=document.getElementById('scLog'),
+      inp=document.getElementById('scIn'),
+      sendBtn=document.getElementById('scSend'),
+      musicChip=document.getElementById('scMusic'),
+      hint=document.getElementById('scHint');
+  var SC={open:false,sys:{ning:'',hui:''},hist:{ning:[],hui:[]},rows:[],music:false,chain:false};
+
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function key(p){ return 'wish_log_v2_'+p; }
+  function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+  function loadLog(p){ try{ var a=JSON.parse(localStorage.getItem(key(p))||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+  function saveLog(p){ try{ localStorage.setItem(key(p), JSON.stringify(SC.hist[p].slice(-400))); }catch(e){} markDirty('chat', p); }
+  function loadSys(p){
+    if(SC.sys[p]) return Promise.resolve(SC.sys[p]);
+    return fetch(PERSONAS[p].file,{cache:'no-store'}).then(function(r){ return r.text(); })
+      .then(function(t){ SC.sys[p]=t.trim(); return SC.sys[p]; })
+      .catch(function(){ SC.sys[p]='你是'+PERSONAS[p].name+'，18 岁，说话短、口语。'; return SC.sys[p]; });
+  }
+  function renderLog(){
+    if(!SC.rows.length){ logBox.innerHTML='<div class="lg empty">还没说过话</div>'; return; }
+    logBox.innerHTML=SC.rows.map(function(r){
+      var cls = r.who==='我' ? 'me' : r.p;
+      return '<div class="lg '+cls+'"><b>'+(r.who==='我'?'我':esc(r.who))+'：</b>'+esc(r.text)+'</div>';
+    }).join('');
+    logBox.scrollTop=logBox.scrollHeight;
+  }
+  function pushLog(who,p,text){
+    SC.rows.push({who:who,p:p,text:text});
+    SC.rows=SC.rows.slice(-5);   /* 聊天框只留 5 条 */
+    renderLog();
+  }
+  function newBubble(p){
+    var b=document.createElement('div');
+    b.className='bb '+p;
+    b.innerHTML='<em>'+PERSONAS[p].name+'</em><span></span>';
+    bubbles.appendChild(b);
+    while(bubbles.children.length>6){ bubbles.removeChild(bubbles.firstElementChild); }  /* 上限 6 条 */
+    return b;
+  }
+  function fadeSoon(b,ms){
+    setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ if(b.parentNode) b.parentNode.removeChild(b); },380); }, ms||20000);
+  }
+
+  function openScene(){
+    SC.open=true; root.classList.add('on');
+    ['ning','hui'].forEach(function(p){ SC.hist[p]=loadLog(p).slice(-40); loadSys(p); });
+    SC.rows=[]; renderLog(); inp.value='';
+    try{ var pr=vid.play(); if(pr&&pr.catch) pr.catch(function(){}); }catch(e){}
+    var sp=document.getElementById('splash');
+    sp.classList.add('hide'); setTimeout(function(){ sp.style.display='none'; },460);
+  }
+  function closeScene(){
+    SC.open=false; root.classList.remove('on');
+    try{ vid.pause(); }catch(e){}
+    if(typeof backToPick==='function') backToPick('选择会话');
+  }
+  document.getElementById('scBack').onclick=closeScene;
+
+  musicChip.onclick=function(){
+    SC.music=!SC.music;
+    vid.muted=!SC.music;
+    musicChip.classList.toggle('on',SC.music);
+    if(SC.music){ try{ vid.play(); }catch(e){} }
+    musicChip.textContent=SC.music?'音乐 开':'音乐';
+  };
+  document.getElementById('scContactHui').onclick=function(){
+    closeScene();
+    if(window.wishOpChatOpen) window.wishOpChatOpen();
+  };
+
+  /* 单轮：某个人说一句。last 是上一个人刚说的话（互相接话用） */
+  async function speak(p,q,last,first){
+    await loadSys(p);
+    try{ if(typeof setLora==='function') await setLora(PERSONAS[p].lora); }catch(e){}
+    var recap=SC.hist[p].slice(-6).map(function(m){
+      return (m.role==='user'?'他：':'我：')+String(m.content).replace(/\n+/g,' / ').slice(0,110);
+    }).join('\n');
+    var sys=((typeof LOGIC_LOCK==='string'?LOGIC_LOCK:'')+(SC.sys[p]||('你是'+PERSONAS[p].name+'，18 岁。'))+
+      '\n现在在家园，客厅里就你俩和他。你们俩会接着彼此的话说：他说完你先接，另一个人再接着你的话往下聊，口吻各是各的，别替对方说话、别复读对方。').trim();
+    var userMsg='';
+    if(recap) userMsg+='（刚才聊到）\n'+recap+'\n';
+    if(first){ userMsg+='现在他说：'+q; }
+    else if(last){ userMsg+='刚才'+PERSONAS[last.p].name+'说：「'+last.text+'」\n他问的是：'+q+'\n你接'+PERSONAS[last.p].name+'这句往下说，也顺便答他。'; }
+    else { userMsg+='现在他说：'+q; }
+    var msgs=[{role:'system',content:sys},{role:'user',content:userMsg}];
+
+    var b=newBubble(p), span=b.querySelector('span');
+    var ac=new AbortController();
+    var killer=setTimeout(function(){ try{ac.abort();}catch(e){} },150000);
+    var out='';
+    try{
+      var res=await fetch(apiUrl('/v1/chat/completions'),{method:'POST',
+        headers:apiHeaders({'Content-Type':'application/json'}),signal:ac.signal,
+        body:JSON.stringify({messages:msgs,stream:true,cache_prompt:true,temperature:0.72,top_p:0.9,min_p:0.03,max_tokens:80,
+          repeat_penalty:1.05,presence_penalty:0.1,frequency_penalty:0.1,
+          stop:["\n他：","\n对方：","\n我：","\n宁：","\n灰："]})});
+      if(!res.ok) throw new Error('HTTP '+res.status);
+      var rd=res.body.getReader(), dec=new TextDecoder(), buf='';
+      while(true){
+        var r=await rd.read(); if(r.done) break;
+        buf+=dec.decode(r.value,{stream:true});
+        var lines=buf.split('\n'); buf=lines.pop();
+        for(var i=0;i<lines.length;i++){
+          var line=lines[i].trim(); if(line.indexOf('data:')!==0) continue;
+          var d=line.slice(5).trim(); if(d==='[DONE]') continue;
+          try{
+            var j=JSON.parse(d);
+            var t=(j.choices&&j.choices[0]&&j.choices[0].delta&&j.choices[0].delta.content)||'';
+            if(t){ out+=t; span.textContent=out; }
+          }catch(e){}
+        }
+      }
+      clearTimeout(killer);
+      if(!out){ span.textContent='（没出声）'; fadeSoon(b,6000); return ''; }
+      SC.hist[p].push({role:'user',content:q,ts:Date.now()});
+      SC.hist[p].push({role:'assistant',content:out,ts:Date.now()});
+      saveLog(p); pushLog(PERSONAS[p].name,p,out);
+      fadeSoon(b,20000);           /* 气泡停留 20 秒 */
+      return out;
+    }catch(err){
+      clearTimeout(killer);
+      span.textContent='（没连上）'; fadeSoon(b,6000);
+      return '';
+    }
+  }
+
+  /* 一句话触发：随机谁先说，之后两人交替接话，总共最多 6 条，每条间隔 1.5 秒 */
+  async function run(q){
+    if(SC.chain) return;
+    SC.chain=true; sendBtn.disabled=true;
+    var order = (Math.random()<0.5) ? ['ning','hui'] : ['hui','ning'];
+    var last=null, total=0;
+    for(var t=0; t<6; t++){
+      if(t>0) await sleep(1500);
+      if(!SC.open || !SC.chain) break;
+      var p=order[t%2];
+      var text=await speak(p,q,last,t===0);
+      if(!text) { if(total===0) break; else break; }
+      last={p:p,text:text}; total++;
+    }
+    SC.chain=false; sendBtn.disabled=false;
+  }
+
+  function send(){
+    var q=inp.value.trim(); if(!q||SC.chain) return;
+    inp.value=''; pushLog('我','me',q);
+    run(q);
+  }
+  sendBtn.onclick=send;
+  inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); send(); } });
+
+  /* 原来那句提示换成实时时钟 */
+  function tickClock(){
+    var d=new Date();
+    hint.textContent=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2);
+  }
+  tickClock(); wishEvery('clock', 1000, tickClock);
+
+  var cardScene=document.getElementById('cardScene');
+  if(cardScene) cardScene.onclick=openScene;
+  window.wishSceneOpen=openScene;
+})();
+</script>
+
+<script>
+/* 联系灰：不再进 AI 聊天，而是连后台的人工会话。点进来时后台会收到一条消息并弹提醒。 */
+(function(){
+  var root=document.getElementById('opChat'), logBox=document.getElementById('opLog'),
+      inp=document.getElementById('opIn'), sendBtn=document.getElementById('opSend'),
+      stateEl=document.getElementById('opState');
+  var open=false, timer=null, lastId=0, thread='hui:guest';
+
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function base(){
+    try{ var a=localStorage.getItem('wish.api'); if(a) return a; }catch(e){}
+    if(/^http/i.test(location.protocol)) return 'http://'+location.hostname+':8099';
+    return '';
+  }
+  function acct(){ try{ return JSON.parse(localStorage.getItem('wish.acct')||'null') }catch(e){ return null } }
+  function dev(){
+    var ua=navigator.userAgent||'';
+    if(/iPhone/.test(ua)) return 'iPhone';
+    if(/iPad/.test(ua)) return 'iPad';
+    var m=ua.match(/Android[^;]*;\s*([^;)]+?)(?:\s+Build|\))/);
+    if(m) return m[1].trim();
+    if(/Windows/i.test(ua)) return 'Windows';
+    if(/Mac/i.test(ua)) return 'Mac';
+    return '设备';
+  }
+  function who(){ var a=acct(); return (a&&a.user)||'访客'; }
+
+  function add(kind,text,ts){
+    var d=document.createElement('div');
+    if(kind==='sys'){ d.className='opSys'; d.textContent=text; }
+    else{ d.className='m '+kind; d.textContent=text; }
+    logBox.appendChild(d);
+    while(logBox.children.length>200) logBox.removeChild(logBox.firstChild);
+    logBox.scrollTop=logBox.scrollHeight;
+  }
+
+  function pull(){
+    var b=base(); if(!b){ stateEl.textContent='没拿到后台地址'; return; }
+    fetch(b+'/chat/poll?thread='+encodeURIComponent(thread)+'&since='+lastId,{cache:'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        (j.msgs||[]).forEach(function(m){
+          add(m.role==='op'?'op':(m.role==='sys'?'sys':'me'), m.text, m.ts);
+          if(m.id>lastId) lastId=m.id;
+        });
+        stateEl.textContent='后台在线';
+      }).catch(function(){ stateEl.textContent='后台没连上，重试中…'; });
+  }
+
+  function openChat(){
+    var a=acct();
+    thread='hui:'+((a&&a.user)||'guest');
+    open=true; lastId=0; logBox.innerHTML=''; inp.value=''; stateEl.textContent='连接中…';
+    root.classList.add('on');
+    var b=base();
+    if(!b){ add('sys','还没拿到后台地址，检查一下网络'); return; }
+    // 进来就等于按了门铃：后台会收到这条，弹提醒
+    fetch(b+'/chat/send',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({thread:thread, role:'sys', text:'用户进入：'+who()+' · '+dev(), dev:dev()})}).catch(function(){});
+    pull();
+    if(timer) clearInterval(timer);
+    timer=setInterval(function(){ if(!document.hidden) pull(); },3000);
+  }
+  function closeChat(){
+    open=false; root.classList.remove('on');
+    if(timer){ clearInterval(timer); timer=null; }
+  }
+  function send(){
+    var t=inp.value.trim(); if(!t) return;
+    inp.value='';
+    add('me',t,Date.now()/1000);
+    var b=base(); if(!b) return;
+    fetch(b+'/chat/send',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({thread:thread, role:'user', text:t, dev:dev()})})
+      .then(function(r){ return r.json(); })
+      .then(function(j){ if(j&&j.id&&j.id>lastId) lastId=j.id; })
+      .catch(function(){ add('sys','这条没发出去，稍后再试'); });
+  }
+
+  document.getElementById('opBack').onclick=closeChat;
+  sendBtn.onclick=send;
+  inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); send(); } });
+  window.wishOpChatOpen=openChat;
+})();
+</script>
+
+
+
+</body>
+</html>
+

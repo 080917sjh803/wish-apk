@@ -1,0 +1,225 @@
+<style>
+#scene{position:fixed;inset:0;z-index:70;display:none;flex-direction:column;background:#07070b;font-family:-apple-system,"PingFang SC","Noto Sans SC",system-ui,sans-serif;color:#e8e6f5}
+#scene.on{display:flex}
+#scene .scTop{display:flex;align-items:center;gap:10px;padding:10px 12px 4px;flex:0 0 auto}
+#scene .back{width:32px;height:32px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(20,18,28,.62);color:#ddd;font-size:15px;line-height:1;display:grid;place-items:center;flex:0 0 auto}
+#scene .ttl{font-size:13.5px;letter-spacing:.16em;color:#efeaff}
+#scene .sub{font-size:10.5px;color:#8b86a0;letter-spacing:.05em;margin-top:3px}
+#scene .live{margin-left:auto;font-size:10.5px;color:#8fe0b4;display:flex;align-items:center;gap:5px}
+#scene .live i{width:6px;height:6px;border-radius:50%;background:#57d68f;box-shadow:0 0 8px #57d68f}
+#scene .stage{position:relative;flex:0 0 auto;width:calc(100% - 10px);margin:4px 5px 0;aspect-ratio:16/9;border-radius:8px;overflow:hidden;
+  border:1px solid rgba(143,123,255,.14);background:#05050a;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+#scene video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#05050a}
+#scene .vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 12%,rgba(7,7,12,0) 42%,rgba(7,7,12,.44) 100%)}
+#scene .bubbles{position:absolute;left:8px;right:8px;bottom:8px;top:8px;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;pointer-events:none}
+#scene .bb{max-width:62%;padding:6px 9px;border-radius:11px;font-size:11.5px;line-height:1.5;backdrop-filter:blur(4px);
+  box-shadow:0 6px 16px rgba(0,0,0,.45);opacity:1;transition:opacity .35s}
+#scene .bb em{display:block;font-style:normal;font-size:9px;margin-bottom:2px;opacity:.75}
+#scene .bb.ning{align-self:flex-start;background:rgba(38,30,62,.82);border:1px solid rgba(143,123,255,.38);color:#efe9ff}
+#scene .bb.hui{align-self:flex-end;background:rgba(24,34,48,.82);border:1px solid rgba(120,170,255,.32);color:#e8f1ff}
+#scene .bb.out{opacity:0 !important}
+#scene .scRow{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:8px 12px 0}
+#scene .chip{font-size:11.5px;padding:7px 12px;border-radius:11px;border:1px solid rgba(255,255,255,.14);background:rgba(20,18,28,.7);color:#c9c4dc}
+#scene .chip.on{border-color:rgba(143,123,255,.55);background:linear-gradient(180deg,rgba(143,123,255,.28),rgba(143,123,255,.14));color:#efeaff}
+#scene .hint{margin-left:auto;font-size:10px;color:#6f6b82}
+#scene .scLog{flex:1 1 auto;margin:8px 12px 0;padding:9px 11px;border-radius:12px;border:1px solid rgba(255,255,255,.07);
+  background:rgba(12,11,18,.6);min-height:120px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+#scene .lg{font-size:11.5px;line-height:1.55;color:#c8c4d6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#scene .lg b{font-weight:500}
+#scene .lg.ning b{color:#b9aaff}
+#scene .lg.hui b{color:#8fbcff}
+#scene .lg.me b{color:#8fe0b4}
+#scene .lg.empty{color:#5f5b70;text-align:center;margin-top:36px}
+#scene .scBar{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:10px 12px 14px}
+#scene .scIn{flex:1;min-width:0;height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(14,13,20,.86);color:#eeeaff;font-size:13px;padding:0 12px;outline:none}
+#scene .scIn:focus{border-color:rgba(143,123,255,.5)}
+#scene .scSend{width:58px;height:42px;border-radius:12px;border:0;background:linear-gradient(180deg,#8f7bff,#6a55d9);color:#fff;font-size:12.5px;letter-spacing:.06em;flex:0 0 auto}
+#scene .scSend:disabled{opacity:.55}
+</style>
+<div id="scene">
+  <div class="scTop">
+    <button class="back" id="scBack">‹</button>
+    <div>
+      <div class="ttl">家园</div>
+      <div class="sub">你来了啊</div>
+    </div>
+    <div class="live"><i></i>在线</div>
+  </div>
+  <div class="stage">
+    <video id="scVideo" muted loop playsinline preload="auto" poster="cover.png">
+      <source src="scene-night.mp4" type="video/mp4">
+    </video>
+    <div class="vig"></div>
+    <div class="bubbles" id="scBubbles"></div>
+  </div>
+  <div class="scRow">
+    <button class="chip" id="scMusic">音乐</button>
+    <button class="chip" id="scContactHui">联系灰</button>
+    <span class="hint" id="scHint">两人接话 · 最多 6 条</span>
+  </div>
+  <div class="scLog" id="scLog"><div class="lg empty">还没说过话</div></div>
+  <div class="scBar">
+    <input class="scIn" id="scIn" placeholder="说点什么，两个人会接着聊…">
+    <button class="scSend" id="scSend">发送</button>
+  </div>
+</div>
+<script>
+(function(){
+  var root=document.getElementById('scene'),
+      vid=document.getElementById('scVideo'),
+      bubbles=document.getElementById('scBubbles'),
+      logBox=document.getElementById('scLog'),
+      inp=document.getElementById('scIn'),
+      sendBtn=document.getElementById('scSend'),
+      musicChip=document.getElementById('scMusic'),
+      hint=document.getElementById('scHint');
+  var SC={open:false,sys:{ning:'',hui:''},hist:{ning:[],hui:[]},rows:[],music:false,chain:false};
+
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function key(p){ return 'wish_log_v2_'+p; }
+  function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+  function loadLog(p){ try{ var a=JSON.parse(localStorage.getItem(key(p))||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+  function saveLog(p){ try{ localStorage.setItem(key(p), JSON.stringify(SC.hist[p].slice(-400))); }catch(e){} }
+  function loadSys(p){
+    if(SC.sys[p]) return Promise.resolve(SC.sys[p]);
+    return fetch(PERSONAS[p].file,{cache:'no-store'}).then(function(r){ return r.text(); })
+      .then(function(t){ SC.sys[p]=t.trim(); return SC.sys[p]; })
+      .catch(function(){ SC.sys[p]='你是'+PERSONAS[p].name+'，18 岁，说话短、口语。'; return SC.sys[p]; });
+  }
+  function renderLog(){
+    if(!SC.rows.length){ logBox.innerHTML='<div class="lg empty">还没说过话</div>'; return; }
+    logBox.innerHTML=SC.rows.map(function(r){
+      var cls = r.who==='我' ? 'me' : r.p;
+      return '<div class="lg '+cls+'"><b>'+(r.who==='我'?'我':esc(r.who))+'：</b>'+esc(r.text)+'</div>';
+    }).join('');
+    logBox.scrollTop=logBox.scrollHeight;
+  }
+  function pushLog(who,p,text){
+    SC.rows.push({who:who,p:p,text:text});
+    SC.rows=SC.rows.slice(-5);   /* 聊天框只留 5 条 */
+    renderLog();
+  }
+  function newBubble(p){
+    var b=document.createElement('div');
+    b.className='bb '+p;
+    b.innerHTML='<em>'+PERSONAS[p].name+'</em><span></span>';
+    bubbles.appendChild(b);
+    while(bubbles.children.length>6){ bubbles.removeChild(bubbles.firstElementChild); }  /* 上限 6 条 */
+    return b;
+  }
+  function fadeSoon(b,ms){
+    setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ if(b.parentNode) b.parentNode.removeChild(b); },380); }, ms||20000);
+  }
+
+  function openScene(){
+    SC.open=true; root.classList.add('on');
+    ['ning','hui'].forEach(function(p){ SC.hist[p]=loadLog(p).slice(-40); loadSys(p); });
+    SC.rows=[]; renderLog(); inp.value='';
+    try{ var pr=vid.play(); if(pr&&pr.catch) pr.catch(function(){}); }catch(e){}
+    var sp=document.getElementById('splash');
+    sp.classList.add('hide'); setTimeout(function(){ sp.style.display='none'; },460);
+  }
+  function closeScene(){
+    SC.open=false; root.classList.remove('on');
+    try{ vid.pause(); }catch(e){}
+    if(typeof backToPick==='function') backToPick('选择会话');
+  }
+  document.getElementById('scBack').onclick=closeScene;
+
+  musicChip.onclick=function(){
+    SC.music=!SC.music;
+    vid.muted=!SC.music;
+    musicChip.classList.toggle('on',SC.music);
+    if(SC.music){ try{ vid.play(); }catch(e){} }
+    musicChip.textContent=SC.music?'音乐 开':'音乐';
+  };
+  document.getElementById('scContactHui').onclick=function(){
+    closeScene(); if(typeof prepPersona==='function') prepPersona('hui').then(function(){ enterPersona('hui'); });
+  };
+
+  /* 单轮：某个人说一句。last 是上一个人刚说的话（互相接话用） */
+  async function speak(p,q,last,first){
+    await loadSys(p);
+    try{ if(typeof setLora==='function') await setLora(PERSONAS[p].lora); }catch(e){}
+    var recap=SC.hist[p].slice(-6).map(function(m){
+      return (m.role==='user'?'他：':'我：')+String(m.content).replace(/\n+/g,' / ').slice(0,110);
+    }).join('\n');
+    var sys=((typeof LOGIC_LOCK==='string'?LOGIC_LOCK:'')+(SC.sys[p]||('你是'+PERSONAS[p].name+'，18 岁。'))+
+      '\n现在在家园，客厅里就你俩和他。你们俩会接着彼此的话说：他说完你先接，另一个人再接着你的话往下聊，口吻各是各的，别替对方说话、别复读对方。').trim();
+    var userMsg='';
+    if(recap) userMsg+='（刚才聊到）\n'+recap+'\n';
+    if(first){ userMsg+='现在他说：'+q; }
+    else if(last){ userMsg+='刚才'+PERSONAS[last.p].name+'说：「'+last.text+'」\n他问的是：'+q+'\n你接'+PERSONAS[last.p].name+'这句往下说，也顺便答他。'; }
+    else { userMsg+='现在他说：'+q; }
+    var msgs=[{role:'system',content:sys},{role:'user',content:userMsg}];
+
+    var b=newBubble(p), span=b.querySelector('span');
+    var ac=new AbortController();
+    var killer=setTimeout(function(){ try{ac.abort();}catch(e){} },150000);
+    var out='';
+    try{
+      var res=await fetch(apiUrl('/v1/chat/completions'),{method:'POST',
+        headers:apiHeaders({'Content-Type':'application/json'}),signal:ac.signal,
+        body:JSON.stringify({messages:msgs,stream:true,cache_prompt:true,temperature:0.72,top_p:0.9,min_p:0.03,max_tokens:80,
+          repeat_penalty:1.05,presence_penalty:0.1,frequency_penalty:0.1,
+          stop:["\n他：","\n对方：","\n我：","\n宁：","\n灰："]})});
+      if(!res.ok) throw new Error('HTTP '+res.status);
+      var rd=res.body.getReader(), dec=new TextDecoder(), buf='';
+      while(true){
+        var r=await rd.read(); if(r.done) break;
+        buf+=dec.decode(r.value,{stream:true});
+        var lines=buf.split('\n'); buf=lines.pop();
+        for(var i=0;i<lines.length;i++){
+          var line=lines[i].trim(); if(line.indexOf('data:')!==0) continue;
+          var d=line.slice(5).trim(); if(d==='[DONE]') continue;
+          try{
+            var j=JSON.parse(d);
+            var t=(j.choices&&j.choices[0]&&j.choices[0].delta&&j.choices[0].delta.content)||'';
+            if(t){ out+=t; span.textContent=out; }
+          }catch(e){}
+        }
+      }
+      clearTimeout(killer);
+      if(!out){ span.textContent='（没出声）'; fadeSoon(b,6000); return ''; }
+      SC.hist[p].push({role:'user',content:q,ts:Date.now()});
+      SC.hist[p].push({role:'assistant',content:out,ts:Date.now()});
+      saveLog(p); pushLog(PERSONAS[p].name,p,out);
+      fadeSoon(b,20000);           /* 气泡停留 20 秒 */
+      return out;
+    }catch(err){
+      clearTimeout(killer);
+      span.textContent='（没连上）'; fadeSoon(b,6000);
+      return '';
+    }
+  }
+
+  /* 一句话触发：随机谁先说，之后两人交替接话，总共最多 6 条，每条间隔 1.5 秒 */
+  async function run(q){
+    if(SC.chain) return;
+    SC.chain=true; sendBtn.disabled=true;
+    var order = (Math.random()<0.5) ? ['ning','hui'] : ['hui','ning'];
+    var last=null, total=0;
+    for(var t=0; t<6; t++){
+      if(t>0) await sleep(1500);
+      if(!SC.open || !SC.chain) break;
+      var p=order[t%2];
+      var text=await speak(p,q,last,t===0);
+      if(!text) { if(total===0) break; else break; }
+      last={p:p,text:text}; total++;
+    }
+    SC.chain=false; sendBtn.disabled=false;
+  }
+
+  function send(){
+    var q=inp.value.trim(); if(!q||SC.chain) return;
+    inp.value=''; pushLog('我','me',q);
+    run(q);
+  }
+  sendBtn.onclick=send;
+  inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); send(); } });
+
+  var cardScene=document.getElementById('cardScene');
+  if(cardScene) cardScene.onclick=openScene;
+  window.wishSceneOpen=openScene;
+})();
+</script>

@@ -1,0 +1,193 @@
+<style>
+#scene{position:fixed;inset:0;z-index:70;display:none;flex-direction:column;background:#07070b;font-family:-apple-system,"PingFang SC","Noto Sans SC",system-ui,sans-serif;color:#e8e6f5}
+#scene.on{display:flex}
+#scene .scbg{position:absolute;inset:0;overflow:hidden}
+#scene video{width:100%;height:100%;object-fit:cover;filter:brightness(.52) saturate(1.08)}
+#scene .vig{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,5,9,.8) 0%,rgba(5,5,9,.16) 26%,rgba(5,5,9,.86) 100%)}
+#scene .scTop{position:relative;z-index:2;display:flex;align-items:center;gap:10px;padding:14px 14px 6px}
+#scene .back{width:32px;height:32px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(20,18,28,.62);color:#ddd;font-size:15px;line-height:1;display:grid;place-items:center;flex:0 0 auto}
+#scene .ttl{font-size:14px;letter-spacing:.14em;color:#efeaff}
+#scene .sub{font-size:10.5px;color:#8b86a0;letter-spacing:.04em;margin-top:3px}
+#scene .live{margin-left:auto;font-size:10.5px;color:#8fe0b4;display:flex;align-items:center;gap:5px}
+#scene .live i{width:6px;height:6px;border-radius:50%;background:#57d68f;box-shadow:0 0 8px #57d68f}
+#scene .panes{position:relative;z-index:2;flex:1;display:flex;gap:8px;padding:6px 10px;min-height:0}
+#scene .pane{flex:1 1 0;min-width:0;display:flex;flex-direction:column;border-radius:16px;border:1px solid rgba(143,123,255,.16);
+  background:rgba(12,11,18,.52);backdrop-filter:blur(9px);overflow:hidden;transition:border-color .2s,box-shadow .2s}
+#scene .pane.act{border-color:rgba(143,123,255,.55);box-shadow:0 0 0 1px rgba(143,123,255,.3) inset,0 10px 30px rgba(0,0,0,.35)}
+#scene .phead{display:flex;align-items:center;gap:6px;padding:9px 9px 7px;border-bottom:1px solid rgba(255,255,255,.06)}
+#scene .phead img{width:20px;height:20px;border-radius:50%;object-fit:cover}
+#scene .phead b{font-size:12.5px;letter-spacing:.08em;font-weight:500}
+#scene .pd{margin-left:auto;font-size:9.5px;color:#8b86a0}
+#scene .pd.on{color:#8fe0b4}
+#scene .pd.think{color:#c9b6ff}
+#scene .smsgs{flex:1;overflow-y:auto;padding:9px 8px 10px;display:flex;flex-direction:column;gap:7px}
+#scene .b{max-width:95%;font-size:11.5px;line-height:1.55;padding:7px 9px;border-radius:11px;color:#e7e4f2;word-break:break-word}
+#scene .b i{display:block;font-size:9px;color:#8b86a2;font-style:normal;margin-bottom:2px}
+#scene .b.user{align-self:flex-end;background:linear-gradient(180deg,rgba(143,123,255,.36),rgba(143,123,255,.22));color:#f5f2ff}
+#scene .b.assistant{align-self:flex-start;background:rgba(255,255,255,.055)}
+#scene .empty{color:#5f5b70;font-size:11.5px;text-align:center;margin-top:18px}
+#scene .scBar{position:relative;z-index:2;display:flex;align-items:center;gap:7px;padding:8px 10px 14px}
+#scene .chips{display:flex;gap:4px;background:rgba(18,16,26,.72);border:1px solid rgba(143,123,255,.2);border-radius:11px;padding:3px;flex:0 0 auto}
+#scene .chips b{font-size:11.5px;font-weight:400;padding:6px 9px;border-radius:8px;color:#a8a3bd}
+#scene .chips b.on{background:linear-gradient(180deg,rgba(143,123,255,.32),rgba(143,123,255,.16));color:#efeaff}
+#scene .scIn{flex:1;min-width:0;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(14,13,20,.84);
+  color:#eeeaff;font-size:13px;padding:0 12px;outline:none}
+#scene .scIn:focus{border-color:rgba(143,123,255,.5)}
+#scene .scSend{width:52px;height:40px;border-radius:12px;border:0;background:linear-gradient(180deg,#8f7bff,#6a55d9);color:#fff;font-size:12.5px;letter-spacing:.06em;flex:0 0 auto}
+</style>
+<div id="scene">
+  <div class="scbg">
+    <video id="scVideo" muted loop playsinline autoplay preload="auto" poster="cover.png">
+      <source src="scene-night.mp4" type="video/mp4">
+    </video>
+    <div class="vig"></div>
+  </div>
+  <div class="scTop">
+    <button class="back" id="scBack">‹</button>
+    <div>
+      <div class="ttl">夜里的客厅</div>
+      <div class="sub">宁 × 灰 · 两个会话同时在线</div>
+    </div>
+    <div class="live"><i></i>在线</div>
+  </div>
+  <div class="panes">
+    <div class="pane act" id="sc-ning" data-p="ning">
+      <div class="phead"><img src="avatar-ning.png" alt=""><b>宁</b><span class="pd on" id="pd-ning">在线</span></div>
+      <div class="smsgs" id="ms-ning"></div>
+    </div>
+    <div class="pane" id="sc-hui" data-p="hui">
+      <div class="phead"><img src="avatar-hui.png" alt=""><b>灰</b><span class="pd on" id="pd-hui">在线</span></div>
+      <div class="smsgs" id="ms-hui"></div>
+    </div>
+  </div>
+  <div class="scBar">
+    <div class="chips" id="scChips"><b class="on" data-p="ning">宁</b><b data-p="hui">灰</b></div>
+    <input class="scIn" id="scIn" placeholder="对宁说点什么…">
+    <button class="scSend" id="scSend">发送</button>
+  </div>
+</div>
+<script>
+(function(){
+  var root=document.getElementById('scene');
+  var vid=document.getElementById('scVideo');
+  var inp=document.getElementById('scIn');
+  var sendBtn=document.getElementById('scSend');
+  var chips=document.getElementById('scChips');
+  var SC={open:false,target:'ning',sys:{ning:'',hui:''},hist:{ning:[],hui:[]},busy:{ning:false,hui:false}};
+
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function key(p){ return 'wish_log_v2_'+p; }
+  function loadLog(p){ try{ var a=JSON.parse(localStorage.getItem(key(p))||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+  function saveLog(p){ try{ localStorage.setItem(key(p), JSON.stringify(SC.hist[p].slice(-400))); }catch(e){} }
+  function box(p){ return document.getElementById('ms-'+p); }
+  function dot(p,st,txt){
+    var d=document.getElementById('pd-'+p); if(!d) return;
+    d.className='pd'+(st==='on'?' on':(st==='think'?' think':''));
+    d.textContent = txt || (st==='on'?'在线':(st==='think'?'正在说…':''));
+  }
+  function render(p){
+    var h=SC.hist[p].slice(-80), b=box(p);
+    b.innerHTML = h.length ? h.map(function(m){
+      return '<div class="b '+m.role+'"><i>'+(m.role==='user'?'我':PERSONAS[p].name)+'</i><span>'+esc(m.content)+'</span></div>';
+    }).join('') : '<div class="empty">还没说过话</div>';
+    b.scrollTop=b.scrollHeight;
+  }
+  function addBubble(p,role,text){
+    var b=box(p), e=b.querySelector('.empty'); if(e) b.innerHTML='';
+    var d=document.createElement('div');
+    d.className='b '+role;
+    d.innerHTML='<i>'+(role==='user'?'我':PERSONAS[p].name)+'</i><span>'+esc(text||'')+'</span>';
+    b.appendChild(d); b.scrollTop=b.scrollHeight;
+    return d.querySelector('span');
+  }
+  function setTarget(p){
+    SC.target=p;
+    Array.prototype.forEach.call(chips.querySelectorAll('b'),function(el){ el.classList.toggle('on', el.dataset.p===p); });
+    ['ning','hui'].forEach(function(k){ document.getElementById('sc-'+k).classList.toggle('act', k===p); });
+    inp.placeholder='对'+PERSONAS[p].name+'说点什么…';
+  }
+  function loadSys(p){
+    if(SC.sys[p]) return;
+    fetch(PERSONAS[p].file,{cache:'no-store'}).then(function(r){ return r.text(); })
+      .then(function(t){ SC.sys[p]=t.trim(); })
+      .catch(function(){ SC.sys[p]='你是'+PERSONAS[p].name+'，18 岁，说话短、口语。'; });
+  }
+  function openScene(){
+    SC.open=true; root.classList.add('on');
+    ['ning','hui'].forEach(function(p){
+      SC.hist[p]=loadLog(p).slice(-80); render(p); dot(p,'on'); loadSys(p);
+    });
+    setTarget('ning');
+    try{ var pr=vid.play(); if(pr&&pr.catch) pr.catch(function(){}); }catch(e){}
+    var sp=document.getElementById('splash');
+    sp.classList.add('hide'); setTimeout(function(){ sp.style.display='none'; },460);
+  }
+  function closeScene(){
+    SC.open=false; root.classList.remove('on');
+    try{ vid.pause(); }catch(e){}
+    if(typeof backToPick==='function') backToPick('选择会话');
+  }
+  document.getElementById('scBack').onclick=closeScene;
+  chips.onclick=function(e){ var b=e.target.closest('b[data-p]'); if(b) setTarget(b.dataset.p); };
+  Array.prototype.forEach.call(root.querySelectorAll('.pane'),function(el){
+    el.addEventListener('click',function(){ if(!SC.busy[el.dataset.p]) setTarget(el.dataset.p); });
+  });
+  sendBtn.onclick=function(){ send(SC.target); };
+  inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); send(SC.target); } });
+
+  async function send(p){
+    var q=inp.value.trim(); if(!q||SC.busy[p]) return;
+    SC.busy[p]=true; dot(p,'think');
+    inp.value='';
+    addBubble(p,'user',q);
+    SC.hist[p].push({role:'user',content:q,ts:Date.now()}); saveLog(p);
+    var span=addBubble(p,'assistant','');
+    loadSys(p);
+
+    var prev=SC.hist[p].slice(-9,-1);
+    var recap = prev.length ? '（刚才聊到）\n'+prev.map(function(m){
+      return (m.role==='user'?'对方：':'我：')+String(m.content).replace(/\n+/g,' / ').slice(0,140);
+    }).join('\n')+'\n' : '';
+    var sys=((typeof LOGIC_LOCK==='string'?LOGIC_LOCK:'')+(SC.sys[p]||('你是'+PERSONAS[p].name+'，18 岁。'))+
+      '\n现在是夜里，两个人都在客厅里：她坐在你旁边，旁边还有另一个人在。你说的话对谁说的，就由谁回答。').trim();
+    var msgs=[{role:'system',content:sys},{role:'user',content:recap+'现在他说：'+q}];
+
+    var ac=new AbortController();
+    var killer=setTimeout(function(){ try{ac.abort();}catch(e){} },150000);
+    var got=false;
+    try{
+      var res=await fetch(apiUrl('/v1/chat/completions'),{method:'POST',
+        headers:apiHeaders({'Content-Type':'application/json'}),signal:ac.signal,
+        body:JSON.stringify({messages:msgs,stream:true,cache_prompt:true,temperature:0.65,top_p:0.9,min_p:0.03,max_tokens:96,
+          repeat_penalty:1.05,presence_penalty:0.1,frequency_penalty:0.1,
+          stop:["\n他：","\n对方：","\n我：","\n宁：","\n灰："]})});
+      if(!res.ok) throw new Error('HTTP '+res.status);
+      var rd=res.body.getReader(), dec=new TextDecoder(), buf='', out='';
+      while(true){
+        var r=await rd.read(); if(r.done) break;
+        buf+=dec.decode(r.value,{stream:true});
+        var lines=buf.split('\n'); buf=lines.pop();
+        for(var i=0;i<lines.length;i++){
+          var line=lines[i].trim(); if(line.indexOf('data:')!==0) continue;
+          var d=line.slice(5).trim(); if(d==='[DONE]') continue;
+          try{
+            var j=JSON.parse(d); var t=(j.choices&&j.choices[0]&&j.choices[0].delta&&j.choices[0].delta.content)||'';
+            if(t){ out+=t; got=true; span.textContent=out; span.parentNode.parentNode.scrollTop=span.parentNode.parentNode.scrollHeight; }
+          }catch(e){}
+        }
+      }
+      clearTimeout(killer);
+      if(!got){ span.textContent='（没出声，再说一句试试）'; }
+      else { SC.hist[p].push({role:'assistant',content:out,ts:Date.now()}); saveLog(p); }
+    }catch(err){
+      clearTimeout(killer);
+      span.textContent='（没连上，等会儿再说）';
+    }
+    SC.busy[p]=false; dot(p,'on');
+  }
+
+  var cardScene=document.getElementById('cardScene');
+  if(cardScene) cardScene.onclick=openScene;
+  window.wishSceneOpen=openScene;
+})();
+</script>
