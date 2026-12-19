@@ -11,11 +11,11 @@
  "webui": "https://vtbrg-223-104-209-219.run.pinggy-free.link/api/webui.zip",
  "webuiAlt": "https://kawsb-223-104-209-218.run.pinggy-free.link/api/webui.zip",
  "webuiVersion": "1.9.22.5",
- "syncedAt": "2026-12-20T00:39:25",
+ "syncedAt": "2026-12-20T00:44:25",
  "cloudUrl": "https://vtbrg-223-104-209-219.run.pinggy-free.link",
  "apiBase": "https://vtbrg-223-104-209-219.run.pinggy-free.link",
  "apiPrev": "https://kawsb-223-104-209-218.run.pinggy-free.link",
  "cloudPrev": "https://kawsb-223-104-209-218.run.pinggy-free.link",
  "domainChanged": "2026-12-20T00:39:17",
- "man": 1797698365268
+ "man": 1797698665381
 }
