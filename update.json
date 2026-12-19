@@ -11,10 +11,10 @@
     "webui":  "https://gh-proxy.com/https://github.com/080917sjh803/wish-apk/releases/latest/download/webui.zip",
     "webuiAlt":  "https://ghproxy.net/https://github.com/080917sjh803/wish-apk/releases/latest/download/webui.zip",
     "webuiVersion":  "1.9.22.2",
-    "cloudUrl":  "https://wecnp-223-104-209-219.run.pinggy-free.link",
-    "apiBase":  "https://wecnp-223-104-209-219.run.pinggy-free.link",
-    "apiPrev":  "https://oksir-223-104-209-219.run.pinggy-free.link",
-    "cloudPrev":  "https://oksir-223-104-209-219.run.pinggy-free.link",
-    "domainChanged":  "2026-12-19T12:49:44",
-    "man":  1797655784598
+    "cloudUrl":  "https://wgfcs-223-104-209-219.run.pinggy-free.link",
+    "apiBase":  "https://wgfcs-223-104-209-219.run.pinggy-free.link",
+    "apiPrev":  "https://wecnp-223-104-209-219.run.pinggy-free.link",
+    "cloudPrev":  "https://wecnp-223-104-209-219.run.pinggy-free.link",
+    "domainChanged":  "2026-12-19T12:54:37",
+    "man":  1797656077655
 }
